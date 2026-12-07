@@ -18,7 +18,8 @@ public sealed class PrisonerBedCache : IPrisonerBedCache
 
     private readonly Func<int> tickProvider;
     private readonly int throttleTicks;
-    private readonly Dictionary<int, int> noBedUntilTickByMapId = new();
+    private readonly object syncRoot = new();
+    private readonly Dictionary<int, ThrottleWindow> noBedWindowByMapId = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PrisonerBedCache"/> class.
@@ -40,6 +41,8 @@ public sealed class PrisonerBedCache : IPrisonerBedCache
 
     /// <inheritdoc />
     /// <remarks>
+    /// Automatically evicts entries when the throttle window expires or when game ticks move backward
+    /// (for example, after loading an earlier save file).
     /// <b>Time Complexity:</b> O(1) average dictionary lookup.
     /// <b>Space Complexity:</b> O(M) where M is the number of active maps currently throttled.
     /// </remarks>
@@ -50,17 +53,17 @@ public sealed class PrisonerBedCache : IPrisonerBedCache
             return true;
         }
 
-        lock (noBedUntilTickByMapId)
+        lock (syncRoot)
         {
-            if (noBedUntilTickByMapId.TryGetValue(mapId.Value, out var untilTick))
+            if (noBedWindowByMapId.TryGetValue(mapId.Value, out var window))
             {
                 var currentTick = tickProvider();
-                if (currentTick < untilTick)
+                if (currentTick >= window.RecordedAtTick && currentTick < window.UntilTick)
                 {
                     return false;
                 }
 
-                noBedUntilTickByMapId.Remove(mapId.Value);
+                noBedWindowByMapId.Remove(mapId.Value);
             }
         }
 
@@ -70,10 +73,10 @@ public sealed class PrisonerBedCache : IPrisonerBedCache
     /// <inheritdoc />
     public void RegisterNoBedFound(int mapId)
     {
-        lock (noBedUntilTickByMapId)
+        lock (syncRoot)
         {
             var currentTick = tickProvider();
-            noBedUntilTickByMapId[mapId] = currentTick + throttleTicks;
+            noBedWindowByMapId[mapId] = new ThrottleWindow(currentTick, (long)currentTick + throttleTicks);
         }
     }
 
@@ -87,9 +90,9 @@ public sealed class PrisonerBedCache : IPrisonerBedCache
 
         if (bedFound)
         {
-            lock (noBedUntilTickByMapId)
+            lock (syncRoot)
             {
-                noBedUntilTickByMapId.Remove(mapId.Value);
+                noBedWindowByMapId.Remove(mapId.Value);
             }
         }
         else
@@ -101,15 +104,15 @@ public sealed class PrisonerBedCache : IPrisonerBedCache
     /// <inheritdoc />
     public void Invalidate(int? mapId = null)
     {
-        lock (noBedUntilTickByMapId)
+        lock (syncRoot)
         {
             if (mapId.HasValue)
             {
-                noBedUntilTickByMapId.Remove(mapId.Value);
+                noBedWindowByMapId.Remove(mapId.Value);
             }
             else
             {
-                noBedUntilTickByMapId.Clear();
+                noBedWindowByMapId.Clear();
             }
         }
     }
@@ -131,4 +134,6 @@ public sealed class PrisonerBedCache : IPrisonerBedCache
         RecordSearchResult(mapId, fallbackBed != null);
         return fallbackBed;
     }
+
+    private readonly record struct ThrottleWindow(int RecordedAtTick, long UntilTick);
 }

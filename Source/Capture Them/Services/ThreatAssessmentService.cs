@@ -47,7 +47,12 @@ public class ThreatAssessmentService : IThreatAssessmentService
             IsFogged: target.Position.Fogged(target.Map),
             Position: new CellCoordinate(target.Position.x, target.Position.z));
 
-        var potentialTargets = target.Map.attackTargetsCache.GetPotentialTargetsFor(capturer);
+        var potentialTargets = target.Map.attackTargetsCache?.GetPotentialTargetsFor(capturer);
+        if (potentialTargets == null)
+        {
+            return false;
+        }
+
         return policy.IsDangerNear(true, targetSnapshot, ProjectAttackers(potentialTargets, capturer), radius);
     }
 

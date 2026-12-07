@@ -16,8 +16,8 @@ public static class ReverseDesignatorDatabase_InitDesignators
     /// Postfix patch that adds the capture designator to the reverse designator database.
     /// </summary>
     /// <param name="__instance">The <see cref="ReverseDesignatorDatabase"/> instance being initialized.</param>
-    public static void Postfix(ref ReverseDesignatorDatabase __instance)
+    public static void Postfix(ReverseDesignatorDatabase __instance)
     {
-        __instance.AllDesignators.Add(new Designator_CapturePawn());
+        __instance?.AllDesignators?.Add(new Designator_CapturePawn());
     }
 }

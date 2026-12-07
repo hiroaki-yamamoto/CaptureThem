@@ -127,4 +127,41 @@ public class CaptureEligibilityPolicyTests
         Assert.IsFalse(policy.IsEligibleForCaptureWork(CreateEligibleWorkTarget() with { IsInBed = true }));
         Assert.IsFalse(policy.IsEligibleForCaptureWork(CreateEligibleWorkTarget() with { CanCapturerReserve = false }));
     }
+
+    [TestMethod]
+    public void IsEligibleForCaptureWork_WithLazyReservation_SkipsReservationCheck_WhenEarlierChecksFail()
+    {
+        var reserveChecked = false;
+        var ineligibleTarget = CreateEligibleWorkTarget() with { IsInBed = true, CanCapturerReserve = false };
+
+        var result = policy.IsEligibleForCaptureWork(ineligibleTarget, () =>
+        {
+            reserveChecked = true;
+            return true;
+        });
+
+        Assert.IsFalse(result);
+        Assert.IsFalse(reserveChecked);
+    }
+
+    [TestMethod]
+    public void IsEligibleForCaptureWork_WithLazyReservation_EvaluatesPredicate_WhenEarlierChecksPass()
+    {
+        var reserveChecks = 0;
+        var snapshot = CreateEligibleWorkTarget() with { CanCapturerReserve = false };
+
+        Assert.IsTrue(policy.IsEligibleForCaptureWork(snapshot, () =>
+        {
+            reserveChecks++;
+            return true;
+        }));
+
+        Assert.IsFalse(policy.IsEligibleForCaptureWork(snapshot, () =>
+        {
+            reserveChecks++;
+            return false;
+        }));
+
+        Assert.AreEqual(2, reserveChecks);
+    }
 }

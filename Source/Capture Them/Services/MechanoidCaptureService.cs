@@ -1,15 +1,20 @@
 using System;
 using System.Collections.Generic;
+using CaptureThem.Core.Interfaces;
 using CaptureThem.Core.Logic;
 using CaptureThem.Interfaces;
 using RimWorld;
 using Verse;
+using ICoreCaptureSettingsService = CaptureThem.Core.Interfaces.ICaptureSettingsService;
+using IModCaptureSettingsService = CaptureThem.Interfaces.ICaptureSettingsService;
 
 namespace CaptureThem.Services;
 
 /// <summary>
 /// RimWorld adapter implementing <see cref="IMechanoidCaptureService"/>.
-/// Bridges RimWorld Biotech defs and colony mechanoids to the pure <see cref="MechanoidCaptureCoordinator{TDef, TWorkType, TPawn}"/>.
+/// Bridges RimWorld Biotech definitions and colony mechanoids to <see cref="MechanoidCaptureCoordinator{TDef, TWorkType, TPawn}"/>
+/// through segregated <see cref="IMechanoidDefCatalog{TDef, TWorkType}"/> and
+/// <see cref="IMechanoidPawnWorkAdapter{TDef, TWorkType, TPawn}"/> adapters.
 /// </summary>
 public class MechanoidCaptureService : IMechanoidCaptureService
 {
@@ -21,56 +26,21 @@ public class MechanoidCaptureService : IMechanoidCaptureService
     /// Initializes a new instance of the <see cref="MechanoidCaptureService"/> class.
     /// </summary>
     /// <param name="settingsService">Optional settings service override.</param>
-    /// <param name="isBiotechActiveProvider">Optional Biotech active state provider.</param>
-    /// <param name="captureWorkTypeProvider">Optional Capture WorkTypeDef provider.</param>
-    /// <param name="haulingWorkTypeProvider">Optional Hauling WorkTypeDef provider.</param>
-    /// <param name="doctorWorkTypeProvider">Optional Doctor WorkTypeDef provider.</param>
-    /// <param name="allThingDefsProvider">Optional provider for all loaded ThingDefs.</param>
-    /// <param name="playerPawnsProvider">Optional provider for active player-faction pawns.</param>
-    /// <param name="isColonyMechPredicate">Optional predicate evaluating whether a pawn is a colony mechanoid.</param>
-    /// <param name="notifyDisabledWorkTypesAction">Optional callback for notifying a pawn that disabled work types changed.</param>
-    /// <param name="isWorkTypeDisabledPredicate">Optional predicate evaluating whether a work type is disabled for a pawn.</param>
-    /// <param name="getWorkPriorityFunc">Optional function reading a pawn's current priority for a work type.</param>
-    /// <param name="setWorkPriorityAction">Optional callback setting a pawn's priority for a work type.</param>
-    /// <param name="disableWorkTypeAction">Optional callback disabling a work type on a pawn.</param>
+    /// <param name="defCatalog">Optional Biotech definition catalog adapter override.</param>
+    /// <param name="pawnWorkAdapter">Optional colony mechanoid pawn work adapter override.</param>
     public MechanoidCaptureService(
-        ICaptureSettingsService? settingsService = null,
-        Func<bool>? isBiotechActiveProvider = null,
-        Func<WorkTypeDef?>? captureWorkTypeProvider = null,
-        Func<WorkTypeDef?>? haulingWorkTypeProvider = null,
-        Func<WorkTypeDef?>? doctorWorkTypeProvider = null,
-        Func<IEnumerable<ThingDef>>? allThingDefsProvider = null,
-        Func<IEnumerable<Pawn>>? playerPawnsProvider = null,
-        Func<Pawn, bool>? isColonyMechPredicate = null,
-        Action<Pawn>? notifyDisabledWorkTypesAction = null,
-        Func<Pawn, WorkTypeDef, bool>? isWorkTypeDisabledPredicate = null,
-        Func<Pawn, WorkTypeDef, int>? getWorkPriorityFunc = null,
-        Action<Pawn, WorkTypeDef, int>? setWorkPriorityAction = null,
-        Action<Pawn, WorkTypeDef>? disableWorkTypeAction = null)
+        IModCaptureSettingsService? settingsService = null,
+        IMechanoidDefCatalog<ThingDef, WorkTypeDef>? defCatalog = null,
+        IMechanoidPawnWorkAdapter<ThingDef, WorkTypeDef, Pawn>? pawnWorkAdapter = null)
     {
-        Func<Core.Interfaces.ICaptureSettingsService> settingsAccessor = settingsService != null
+        Func<ICoreCaptureSettingsService> settingsAccessor = settingsService != null
             ? () => settingsService
-            : () => CaptureThemServices.SettingsService;
+            : static () => CaptureThemServices.SettingsService;
 
         coordinator = new MechanoidCaptureCoordinator<ThingDef, WorkTypeDef, Pawn>(
-            settingsAccessor: settingsAccessor,
-            isBiotechActiveProvider: isBiotechActiveProvider ?? DefaultIsBiotechActive,
-            captureWorkTypeProvider: captureWorkTypeProvider ?? DefaultGetCaptureWorkType,
-            haulingWorkTypeProvider: haulingWorkTypeProvider ?? (() => WorkTypeDefOf.Hauling),
-            doctorWorkTypeProvider: doctorWorkTypeProvider ?? (() => WorkTypeDefOf.Doctor),
-            allDefsProvider: allThingDefsProvider ?? DefaultGetAllThingDefs,
-            isMechanoidDefPredicate: static def => def.race is { IsMechanoid: true },
-            getEnabledWorkTypesFunc: static def => def.race?.mechEnabledWorkTypes,
-            playerPawnsProvider: playerPawnsProvider ?? DefaultGetPlayerPawns,
-            isColonyMechPredicate: isColonyMechPredicate ?? DefaultIsColonyMech,
-            isWorkSettingsInitializedPredicate: static pawn => pawn.workSettings is { Initialized: true },
-            getPawnDefFunc: static pawn => pawn.def,
-            notifyDisabledWorkTypesAction: notifyDisabledWorkTypesAction ?? (static p => p.Notify_DisabledWorkTypesChanged()),
-            isWorkTypeDisabledPredicate: isWorkTypeDisabledPredicate ?? (static (p, wt) => p.WorkTypeIsDisabled(wt)),
-            getWorkPriorityFunc: getWorkPriorityFunc ?? (static (p, wt) => p.workSettings.GetPriority(wt)),
-            setWorkPriorityAction: setWorkPriorityAction ?? (static (p, wt, prio) => p.workSettings.SetPriority(wt, prio)),
-            disableWorkTypeAction: disableWorkTypeAction ?? (static (p, wt) => p.workSettings.Disable(wt)),
-            defaultWorkPriority: Pawn_WorkSettings.DefaultPriority);
+            settingsAccessor,
+            defCatalog ?? new RimWorldMechanoidDefCatalog(),
+            pawnWorkAdapter ?? new RimWorldMechanoidPawnWorkAdapter());
     }
 
     /// <inheritdoc />
@@ -106,69 +76,132 @@ public class MechanoidCaptureService : IMechanoidCaptureService
         coordinator.SyncPawnWorkSettings(pawn);
     }
 
-    private static bool DefaultIsBiotechActive()
+    private sealed class RimWorldMechanoidDefCatalog : IMechanoidDefCatalog<ThingDef, WorkTypeDef>
     {
-        try
+        public bool IsBiotechActive
         {
-            return ModsConfig.BiotechActive;
+            get
+            {
+                try
+                {
+                    return ModsConfig.BiotechActive;
+                }
+                catch
+                {
+                    return false;
+                }
+            }
         }
-        catch
+
+        public WorkTypeDef? CaptureWorkType
         {
-            return false;
+            get
+            {
+                try
+                {
+                    return DefDatabase<WorkTypeDef>.GetNamedSilentFail(CaptureWorkTypeDefName);
+                }
+                catch
+                {
+                    return null;
+                }
+            }
+        }
+
+        public WorkTypeDef? HaulingWorkType => WorkTypeDefOf.Hauling;
+
+        public WorkTypeDef? DoctorWorkType => WorkTypeDefOf.Doctor;
+
+        public IEnumerable<ThingDef> GetAllDefs()
+        {
+            try
+            {
+                return DefDatabase<ThingDef>.AllDefsListForReading;
+            }
+            catch
+            {
+                return Array.Empty<ThingDef>();
+            }
+        }
+
+        public bool IsMechanoidDef(ThingDef def)
+        {
+            return def.race is { IsMechanoid: true };
+        }
+
+        public IList<WorkTypeDef>? GetEnabledWorkTypes(ThingDef def)
+        {
+            return def.race?.mechEnabledWorkTypes;
         }
     }
 
-    private static WorkTypeDef? DefaultGetCaptureWorkType()
+    private sealed class RimWorldMechanoidPawnWorkAdapter : IMechanoidPawnWorkAdapter<ThingDef, WorkTypeDef, Pawn>
     {
-        try
-        {
-            return DefDatabase<WorkTypeDef>.GetNamedSilentFail(CaptureWorkTypeDefName);
-        }
-        catch
-        {
-            return null;
-        }
-    }
+        public int DefaultWorkPriority => Pawn_WorkSettings.DefaultPriority;
 
-    private static IEnumerable<ThingDef> DefaultGetAllThingDefs()
-    {
-        try
+        public IEnumerable<Pawn> GetPlayerPawns()
         {
-            return DefDatabase<ThingDef>.AllDefsListForReading;
-        }
-        catch
-        {
-            return Array.Empty<ThingDef>();
-        }
-    }
+            try
+            {
+                if (Current.ProgramState != ProgramState.Playing)
+                {
+                    return Array.Empty<Pawn>();
+                }
 
-    private static IEnumerable<Pawn> DefaultGetPlayerPawns()
-    {
-        try
-        {
-            if (Current.ProgramState != ProgramState.Playing)
+                return (IEnumerable<Pawn>?)PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction
+                    ?? Array.Empty<Pawn>();
+            }
+            catch
             {
                 return Array.Empty<Pawn>();
             }
+        }
 
-            return (IEnumerable<Pawn>?)PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction
-                ?? Array.Empty<Pawn>();
-        }
-        catch
+        public bool IsColonyMech(Pawn pawn)
         {
-            return Array.Empty<Pawn>();
+            try
+            {
+                return pawn.IsColonyMech;
+            }
+            catch
+            {
+                return false;
+            }
         }
-    }
 
-    private static bool DefaultIsColonyMech(Pawn pawn)
-    {
-        try
+        public bool IsWorkSettingsInitialized(Pawn pawn)
         {
-            return pawn.IsColonyMech;
+            return pawn.workSettings is { Initialized: true };
         }
-        catch
+
+        public ThingDef? GetPawnDef(Pawn pawn)
         {
-            return false;
+            return pawn.def;
+        }
+
+        public void NotifyDisabledWorkTypesChanged(Pawn pawn)
+        {
+            pawn.Notify_DisabledWorkTypesChanged();
+        }
+
+        public bool IsWorkTypeDisabled(Pawn pawn, WorkTypeDef workType)
+        {
+            return pawn.WorkTypeIsDisabled(workType);
+        }
+
+        public int GetWorkPriority(Pawn pawn, WorkTypeDef workType)
+        {
+            return pawn.workSettings.GetPriority(workType);
+        }
+
+        public void SetWorkPriority(Pawn pawn, WorkTypeDef workType, int priority)
+        {
+            pawn.workSettings.SetPriority(workType, priority);
+        }
+
+        public void DisableWorkType(Pawn pawn, WorkTypeDef workType)
+        {
+            pawn.workSettings.Disable(workType);
         }
     }
 }

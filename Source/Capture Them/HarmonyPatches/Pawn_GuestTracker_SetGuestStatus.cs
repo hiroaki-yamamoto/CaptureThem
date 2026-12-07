@@ -1,4 +1,3 @@
-using CaptureThem.Core.Logic;
 using CaptureThem.Core.Models;
 using CaptureThem.Services;
 using HarmonyLib;
@@ -9,13 +8,11 @@ namespace CaptureThem.HarmonyPatches;
 
 /// <summary>
 /// Harmony postfix patch for <see cref="Pawn_GuestTracker.SetGuestStatus"/>.
-/// Delegates status-transition routing to <see cref="CaptureHarmonyEventCoordinator"/>.
+/// Delegates status-transition routing to <see cref="CaptureThemServices.HarmonyEventCoordinator"/>.
 /// </summary>
 [HarmonyPatch(typeof(Pawn_GuestTracker), nameof(Pawn_GuestTracker.SetGuestStatus))]
 public static class Pawn_GuestTracker_SetGuestStatus
 {
-    private static readonly CaptureHarmonyEventCoordinator Coordinator = new();
-
     /// <summary>
     /// Postfix patch invoked after guest status has been updated.
     /// </summary>
@@ -30,7 +27,7 @@ public static class Pawn_GuestTracker_SetGuestStatus
             _ => CaptureGuestStatus.Guest
         };
 
-        Coordinator.HandleGuestStatusChanged(
+        CaptureThemServices.HarmonyEventCoordinator.HandleGuestStatusChanged(
             mappedStatus,
             removeDesignation: () => CaptureThemServices.DesignationService.TryRemoveDesignation(___pawn),
             invalidateBedCache: () => CaptureThemServices.BedAssignmentService.InvalidateBedCache(___pawn?.Map ?? ___pawn?.MapHeld));

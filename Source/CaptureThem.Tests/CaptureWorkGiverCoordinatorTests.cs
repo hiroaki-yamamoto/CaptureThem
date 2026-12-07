@@ -212,4 +212,43 @@ public class CaptureWorkGiverCoordinatorTests
         Assert.IsFalse(requestedFallback);
         Assert.AreSame(expectedBed, passedBed);
     }
+
+    [TestMethod]
+    public void CreateJobOnThing_ReturnsNullWithoutInvokingCreateJob_WhenNoBedFound()
+    {
+        var createJobCalled = false;
+
+        var result = coordinator.CreateJobOnThing<object, object>(
+            isPawn: true,
+            findBed: _ => null,
+            createJob: _ =>
+            {
+                createJobCalled = true;
+                return new object();
+            });
+
+        Assert.IsNull(result);
+        Assert.IsFalse(createJobCalled);
+    }
+
+    [TestMethod]
+    public void CreateJobOnThing_ForwardsAllowFallbackFlag_WhenSpecified()
+    {
+        var expectedBed = new object();
+        var expectedJob = new object();
+        bool? requestedFallback = null;
+
+        var result = coordinator.CreateJobOnThing(
+            isPawn: true,
+            findBed: allowFallback =>
+            {
+                requestedFallback = allowFallback;
+                return expectedBed;
+            },
+            createJob: _ => expectedJob,
+            allowFallback: true);
+
+        Assert.AreSame(expectedJob, result);
+        Assert.IsTrue(requestedFallback);
+    }
 }

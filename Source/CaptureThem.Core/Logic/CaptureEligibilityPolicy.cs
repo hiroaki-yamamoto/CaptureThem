@@ -1,3 +1,4 @@
+using System;
 using CaptureThem.Core.Interfaces;
 using CaptureThem.Core.Models;
 
@@ -27,19 +28,13 @@ public sealed class CaptureEligibilityPolicy : ICaptureEligibilityPolicy
             return CaptureAcceptance.Reject(MustDesignateDownedForeignPawnKey);
         }
 
-        var pawnResult = CanDesignatePawn(firstPawn);
-        return pawnResult.Accepted ? CaptureAcceptance.Accept() : pawnResult;
+        return CanDesignatePawn(firstPawn);
     }
 
     /// <inheritdoc />
     public CaptureAcceptance CanDesignatePawn(PawnDesignationSnapshot? pawn)
     {
-        if (pawn is not { } value)
-        {
-            return CaptureAcceptance.Reject();
-        }
-
-        if (value.HasCaptureDesignation)
+        if (pawn is not { } value || value.HasCaptureDesignation)
         {
             return CaptureAcceptance.Reject();
         }
@@ -59,6 +54,12 @@ public sealed class CaptureEligibilityPolicy : ICaptureEligibilityPolicy
     /// <inheritdoc />
     public bool IsEligibleForCaptureWork(CaptureWorkEligibilitySnapshot target)
     {
+        return IsEligibleForCaptureWork(target, canCapturerReserve: null);
+    }
+
+    /// <inheritdoc />
+    public bool IsEligibleForCaptureWork(CaptureWorkEligibilitySnapshot target, Func<bool>? canCapturerReserve)
+    {
         if (!target.HasCapturer || !target.IsPawn || !target.HasHealth || !target.IsDowned)
         {
             return false;
@@ -69,16 +70,11 @@ public sealed class CaptureEligibilityPolicy : ICaptureEligibilityPolicy
             return false;
         }
 
-        if (!target.HasCaptureDesignation)
+        if (!target.HasCaptureDesignation || target.IsInBed)
         {
             return false;
         }
 
-        if (target.IsInBed || !target.CanCapturerReserve)
-        {
-            return false;
-        }
-
-        return true;
+        return canCapturerReserve != null ? canCapturerReserve() : target.CanCapturerReserve;
     }
 }

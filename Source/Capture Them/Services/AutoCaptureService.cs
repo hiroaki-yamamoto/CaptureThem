@@ -12,12 +12,14 @@ namespace CaptureThem.Services;
 /// <summary>
 /// RimWorld adapter implementing <see cref="IAutoCaptureService"/>.
 /// Translates RimWorld <see cref="Lord"/>, <see cref="Map"/>, and <see cref="Faction"/> instances into pure snapshots
-/// and delegates raid detection and post-raid orchestration to <see cref="AutoCaptureCoordinator"/>.
+/// and delegates raid detection, post-raid orchestration, and player notifications to dedicated services and coordinators.
 /// </summary>
 public class AutoCaptureService : IAutoCaptureService
 {
+    private readonly Func<Core.Interfaces.ICaptureSettingsService> settingsAccessor;
     private readonly Func<ICaptureEligibilityService> eligibilityServiceAccessor;
     private readonly Func<ICaptureDesignationService> designationServiceAccessor;
+    private readonly Func<ICaptureNotificationService> notificationServiceAccessor;
     private readonly Func<Faction?, bool> isHostileToPlayerPredicate;
     private readonly AutoCaptureCoordinator coordinator;
 
@@ -28,23 +30,29 @@ public class AutoCaptureService : IAutoCaptureService
     /// <param name="eligibilityService">Optional eligibility service override.</param>
     /// <param name="designationService">Optional designation service override.</param>
     /// <param name="isHostileToPlayerPredicate">Optional hostile faction evaluation predicate override.</param>
+    /// <param name="notificationService">Optional notification service override.</param>
     public AutoCaptureService(
         ICaptureSettingsService? settingsService = null,
         ICaptureEligibilityService? eligibilityService = null,
         ICaptureDesignationService? designationService = null,
-        Func<Faction?, bool>? isHostileToPlayerPredicate = null)
+        Func<Faction?, bool>? isHostileToPlayerPredicate = null,
+        ICaptureNotificationService? notificationService = null)
     {
-        Func<Core.Interfaces.ICaptureSettingsService> settingsAccessor = settingsService != null
+        settingsAccessor = settingsService != null
             ? () => settingsService
-            : () => CaptureThemServices.SettingsService;
+            : static () => CaptureThemServices.SettingsService;
 
         eligibilityServiceAccessor = eligibilityService != null
             ? () => eligibilityService
-            : () => CaptureThemServices.EligibilityService;
+            : static () => CaptureThemServices.EligibilityService;
 
         designationServiceAccessor = designationService != null
             ? () => designationService
-            : () => CaptureThemServices.DesignationService;
+            : static () => CaptureThemServices.DesignationService;
+
+        notificationServiceAccessor = notificationService != null
+            ? () => notificationService
+            : static () => CaptureThemServices.NotificationService;
 
         this.isHostileToPlayerPredicate = isHostileToPlayerPredicate ?? IsHostileToPlayerDefault;
         coordinator = new AutoCaptureCoordinator(settingsAccessor);
@@ -52,11 +60,12 @@ public class AutoCaptureService : IAutoCaptureService
 
     private ICaptureEligibilityService EligibilityService => eligibilityServiceAccessor();
     private ICaptureDesignationService DesignationService => designationServiceAccessor();
+    private ICaptureNotificationService NotificationService => notificationServiceAccessor();
 
     /// <inheritdoc />
     public bool IsHostileColonyRaid(Lord? lord)
     {
-        return coordinator.IsHostileColonyRaid(CreateLordSnapshot(lord, includeOwnedPawns: false));
+        return coordinator.IsHostileColonyRaid(CreateLordSnapshot(lord, SafeGetMap(lord), includeOwnedPawns: false));
     }
 
     /// <inheritdoc />
@@ -70,36 +79,45 @@ public class AutoCaptureService : IAutoCaptureService
             isHostileToPlayer: faction => isHostileToPlayerPredicate(faction),
             canDesignate: pawn => EligibilityService.CanDesignateThing(pawn, map!).Accepted,
             designate: pawn => DesignationService.Designate(pawn, map!),
-            notifyDesignated: NotifyAutoCapturedEnemies);
+            notifyDesignated: NotificationService.NotifyAutoCapturedEnemies);
     }
 
     /// <inheritdoc />
     public void NotifyRaidFleeing(Lord? lord)
     {
-        var map = SafeGetMap(lord);
-        var snapshot = CreateLordSnapshot(lord, map, includeOwnedPawns: false);
-        coordinator.HandleRaidFleeing(snapshot, () => AutoCaptureDownedEnemiesAfterRaid(map, lord?.faction));
+        HandleRaidEvent(lord, includeOwnedPawns: false, coordinator.HandleRaidFleeing);
     }
 
     /// <inheritdoc />
     public void NotifyRaidPawnDowned(Lord? lord, Pawn? downedPawn)
     {
-        var map = SafeGetMap(lord);
-        var snapshot = CreateLordSnapshot(lord, map, includeOwnedPawns: true);
-        coordinator.HandleRaidPawnDowned(snapshot, () => AutoCaptureDownedEnemiesAfterRaid(map, lord?.faction));
+        HandleRaidEvent(lord, includeOwnedPawns: true, coordinator.HandleRaidPawnDowned);
     }
 
     /// <inheritdoc />
     public void NotifyRaidLordDestroyed(Lord? lord)
     {
-        var map = SafeGetMap(lord);
-        var snapshot = CreateLordSnapshot(lord, map, includeOwnedPawns: false);
-        coordinator.HandleRaidLordDestroyed(snapshot, () => AutoCaptureDownedEnemiesAfterRaid(map, lord?.faction));
+        HandleRaidEvent(lord, includeOwnedPawns: false, coordinator.HandleRaidLordDestroyed);
     }
 
-    private RaidLordSnapshot? CreateLordSnapshot(Lord? lord, bool includeOwnedPawns)
+    private void HandleRaidEvent(
+        Lord? lord,
+        bool includeOwnedPawns,
+        Func<RaidLordSnapshot?, Func<int>, int> handler)
     {
-        return CreateLordSnapshot(lord, SafeGetMap(lord), includeOwnedPawns);
+        if (lord == null || !settingsAccessor().AutoCaptureDownedEnemiesAfterRaid)
+        {
+            return;
+        }
+
+        var map = SafeGetMap(lord);
+        var snapshot = CreateLordSnapshot(lord, map, includeOwnedPawns: false);
+        if (includeOwnedPawns && coordinator.IsHostileColonyRaid(snapshot))
+        {
+            snapshot = snapshot! with { OwnedPawns = CreateOwnedPawnSnapshots(lord.ownedPawns) };
+        }
+
+        handler(snapshot, () => AutoCaptureDownedEnemiesAfterRaid(map, lord.faction));
     }
 
     private RaidLordSnapshot? CreateLordSnapshot(Lord? lord, Map? map, bool includeOwnedPawns)
@@ -110,28 +128,13 @@ public class AutoCaptureService : IAutoCaptureService
         }
 
         var job = lord.LordJob;
-        var isKnownRaidJob = job is LordJob_AssaultColony ||
-                             job is LordJob_Siege ||
-                             job is LordJob_StageThenAttack ||
-                             job is LordJob_SleepThenAssaultColony ||
-                             job is LordJob_BossgroupAssaultColony;
+        var isKnownRaidJob = job is LordJob_AssaultColony
+            or LordJob_Siege
+            or LordJob_StageThenAttack
+            or LordJob_SleepThenAssaultColony
+            or LordJob_BossgroupAssaultColony;
 
-        IReadOnlyList<RaidPawnSnapshot>? ownedPawns = null;
-        if (includeOwnedPawns && lord.ownedPawns != null)
-        {
-            var rawPawns = lord.ownedPawns;
-            var snapshots = new List<RaidPawnSnapshot>(rawPawns.Count);
-            for (var i = 0; i < rawPawns.Count; i++)
-            {
-                var pawn = rawPawns[i];
-                if (pawn != null)
-                {
-                    snapshots.Add(new RaidPawnSnapshot(pawn.Spawned, pawn.Downed, pawn.Dead));
-                }
-            }
-
-            ownedPawns = snapshots;
-        }
+        var ownedPawns = includeOwnedPawns ? CreateOwnedPawnSnapshots(lord.ownedPawns) : null;
 
         return new RaidLordSnapshot(
             HasMap: map != null,
@@ -142,19 +145,24 @@ public class AutoCaptureService : IAutoCaptureService
             IsKnownRaidJobType: isKnownRaidJob);
     }
 
-    private static void NotifyAutoCapturedEnemies(int designatedCount)
+    private static IReadOnlyList<RaidPawnSnapshot>? CreateOwnedPawnSnapshots(List<Pawn>? rawPawns)
     {
-        try
+        if (rawPawns == null)
         {
-            Messages.Message(
-                "CaptureThem_AutoCapturedEnemiesMessage".Translate(designatedCount),
-                MessageTypeDefOf.NeutralEvent,
-                historical: false);
+            return null;
         }
-        catch
+
+        var snapshots = new List<RaidPawnSnapshot>(rawPawns.Count);
+        for (var i = 0; i < rawPawns.Count; i++)
         {
-            // Silently ignore if message queue or DefOf is uninitialized in isolated environments
+            var pawn = rawPawns[i];
+            if (pawn != null)
+            {
+                snapshots.Add(new RaidPawnSnapshot(pawn.Spawned, pawn.Downed, pawn.Dead));
+            }
         }
+
+        return snapshots;
     }
 
     private static Map? SafeGetMap(Lord? lord)
@@ -183,26 +191,12 @@ public class AutoCaptureService : IAutoCaptureService
 
         try
         {
-            var playerFaction = Find.FactionManager?.OfPlayer;
-            if (playerFaction == null)
-            {
-                var relation = faction.RelationWith(Faction.OfPlayerSilentFail, false);
-                return relation?.kind == FactionRelationKind.Hostile;
-            }
-
-            return faction.HostileTo(playerFaction);
+            var playerFaction = Find.FactionManager?.OfPlayer ?? Faction.OfPlayerSilentFail;
+            return playerFaction != null && faction.HostileTo(playerFaction);
         }
         catch
         {
-            try
-            {
-                var rel = faction.RelationKindWith(Faction.OfPlayerSilentFail);
-                return rel == FactionRelationKind.Hostile;
-            }
-            catch
-            {
-                return false;
-            }
+            return false;
         }
     }
 }

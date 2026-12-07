@@ -79,20 +79,6 @@ public class PrisonerBedAssignmentService : IPrisonerBedAssignmentService
         bedCache.Invalidate(map?.uniqueID);
     }
 
-    /// <summary>
-    /// Explicitly registers that no beds were found on the specified map, initiating the throttle timer.
-    /// </summary>
-    /// <param name="map">The map where no prisoner beds were found.</param>
-    internal void RegisterNoBedFound(Map map)
-    {
-        if (map == null)
-        {
-            return;
-        }
-
-        bedCache.RegisterNoBedFound(map.uniqueID);
-    }
-
     private static int GetCurrentTicks()
     {
         try

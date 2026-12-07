@@ -44,8 +44,7 @@ public sealed class CaptureSettingsManager : ICaptureSettingsService
         get => storeAccessor()?.AutoCaptureDownedEnemiesAfterRaid ?? fallbackAutoCapture;
         set
         {
-            var store = storeAccessor();
-            if (store != null)
+            if (storeAccessor() is { } store)
             {
                 store.AutoCaptureDownedEnemiesAfterRaid = value;
             }
@@ -62,8 +61,7 @@ public sealed class CaptureSettingsManager : ICaptureSettingsService
         get => storeAccessor()?.AllowHaulingMechanoids ?? fallbackAllowHaulingMechanoids;
         set
         {
-            var store = storeAccessor();
-            if (store != null)
+            if (storeAccessor() is { } store)
             {
                 store.AllowHaulingMechanoids = value;
             }
@@ -80,8 +78,7 @@ public sealed class CaptureSettingsManager : ICaptureSettingsService
         get => storeAccessor()?.AllowMedicalMechanoids ?? fallbackAllowMedicalMechanoids;
         set
         {
-            var store = storeAccessor();
-            if (store != null)
+            if (storeAccessor() is { } store)
             {
                 store.AllowMedicalMechanoids = value;
             }

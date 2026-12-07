@@ -158,4 +158,35 @@ public class PrisonerBedCacheTests
         CollectionAssert.AreEqual(new[] { false }, calls);
         Assert.IsFalse(cache.HasKnownAvailableBed(1));
     }
+
+    [TestMethod]
+    public void HasKnownAvailableBed_EvictsEntryAndReturnsTrue_WhenTickMovesBackward()
+    {
+        var currentTick = 500_000;
+        var cache = new PrisonerBedCache(() => currentTick, throttleTicks: 250);
+
+        cache.RegisterNoBedFound(1);
+        Assert.IsFalse(cache.HasKnownAvailableBed(1));
+
+        // Simulate loading an earlier save file whose game tick is lower than the recorded tick
+        currentTick = 10_000;
+        Assert.IsTrue(cache.HasKnownAvailableBed(1));
+
+        // Entry was evicted, so advancing forward remains unthrottled
+        currentTick = 500_100;
+        Assert.IsTrue(cache.HasKnownAvailableBed(1));
+    }
+
+    [TestMethod]
+    public void HasKnownAvailableBed_HandlesIntMaxTickWithoutOverflow()
+    {
+        var currentTick = int.MaxValue - 10;
+        var cache = new PrisonerBedCache(() => currentTick, throttleTicks: 250);
+
+        cache.RegisterNoBedFound(1);
+        Assert.IsFalse(cache.HasKnownAvailableBed(1));
+
+        currentTick = int.MaxValue;
+        Assert.IsFalse(cache.HasKnownAvailableBed(1));
+    }
 }

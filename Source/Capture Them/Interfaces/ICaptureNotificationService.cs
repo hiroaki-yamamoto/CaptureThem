@@ -20,4 +20,10 @@ public interface ICaptureNotificationService
     /// </summary>
     /// <param name="victim">The pawn that could not be captured due to lack of beds.</param>
     void NotifyNoPrisonerBedAvailable(Pawn victim);
+
+    /// <summary>
+    /// Displays a summary message reporting how many downed hostile pawns were automatically designated for capture after a raid.
+    /// </summary>
+    /// <param name="designatedCount">The number of downed enemies newly designated for capture.</param>
+    void NotifyAutoCapturedEnemies(int designatedCount);
 }

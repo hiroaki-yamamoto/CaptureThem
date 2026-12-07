@@ -16,6 +16,7 @@ public class CaptureJobFactory : ICaptureJobFactory
     {
         ArgumentNullException.ThrowIfNull(capturer);
         ArgumentNullException.ThrowIfNull(victim);
+        ArgumentNullException.ThrowIfNull(bed);
 
         var job = JobMaker.MakeJob(JobDefOf.Capture, victim, bed);
         job.count = 1;

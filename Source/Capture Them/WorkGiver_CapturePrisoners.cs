@@ -106,6 +106,7 @@ public class WorkGiver_CapturePrisoners : WorkGiver_RescueDowned
         return coordinator.CreateJobOnThing(
             isPawn: victim != null,
             findBed: allowFallback => bedAssignmentService.FindBedFor(victim!, pawn, allowFallback),
-            createJob: destinationBed => jobFactory.CreateCaptureJob(pawn, victim!, destinationBed!));
+            createJob: destinationBed => jobFactory.CreateCaptureJob(pawn, victim!, destinationBed),
+            allowFallback: forced);
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using CaptureThem.Core.Models;
 
 namespace CaptureThem.Core.Interfaces;
@@ -27,4 +28,16 @@ public interface ICaptureEligibilityPolicy
     /// <param name="target">The capturer and target snapshot.</param>
     /// <returns><c>true</c> if eligible for capture work; otherwise, <c>false</c>.</returns>
     bool IsEligibleForCaptureWork(CaptureWorkEligibilitySnapshot target);
+
+    /// <summary>
+    /// Evaluates whether the target described by the snapshot is eligible for capture work,
+    /// lazily evaluating reservation capability only after all cheaper eligibility conditions succeed.
+    /// </summary>
+    /// <param name="target">The capturer and target snapshot.</param>
+    /// <param name="canCapturerReserve">
+    /// Optional lazy predicate evaluating whether the capturer can reserve the target.
+    /// When <c>null</c>, <see cref="CaptureWorkEligibilitySnapshot.CanCapturerReserve"/> is used instead.
+    /// </param>
+    /// <returns><c>true</c> if eligible for capture work; otherwise, <c>false</c>.</returns>
+    bool IsEligibleForCaptureWork(CaptureWorkEligibilitySnapshot target, Func<bool>? canCapturerReserve);
 }

@@ -12,7 +12,7 @@ namespace CaptureThem.Services;
 /// <summary>
 /// RimWorld adapter implementing <see cref="ICaptureEligibilityService"/>.
 /// Translates RimWorld map, pawn, and reservation state into pure snapshots and delegates
-/// all eligibility rules to <see cref="ICaptureEligibilityPolicy"/>.
+/// all eligibility rules to <see cref="ICaptureEligibilityPolicy"/> without duplicating policy decisions.
 /// </summary>
 public class CaptureEligibilityService : ICaptureEligibilityService
 {
@@ -30,7 +30,7 @@ public class CaptureEligibilityService : ICaptureEligibilityService
     {
         designationServiceAccessor = designationService != null
             ? () => designationService
-            : () => CaptureThemServices.DesignationService;
+            : static () => CaptureThemServices.DesignationService;
         this.policy = policy ?? new CaptureEligibilityPolicy();
     }
 
@@ -60,71 +60,40 @@ public class CaptureEligibilityService : ICaptureEligibilityService
     /// <inheritdoc />
     public AcceptanceReport CanDesignateThing(Thing thing, Map map)
     {
-        if (thing == null)
-        {
-            return false;
-        }
-
-        if (DesignationService.HasDesignation(thing, map))
-        {
-            return false;
-        }
-
         if (thing is not Pawn pawn)
         {
-            return false;
+            return ToAcceptanceReport(policy.CanDesignatePawn(null));
         }
 
-        var snapshot = CreatePawnDesignationSnapshot(pawn, map, hasDesignationOverride: false);
+        var snapshot = CreatePawnDesignationSnapshot(pawn, map);
         return ToAcceptanceReport(policy.CanDesignatePawn(snapshot));
     }
 
     /// <inheritdoc />
     public bool IsEligibleForCaptureWork(Pawn capturer, Thing target, bool forced)
     {
-        if (capturer == null || target is not Pawn pawn || pawn.health == null)
-        {
-            return false;
-        }
+        var pawn = target as Pawn;
+        var hasHealth = pawn?.health != null;
+        var map = target?.Map ?? capturer?.Map;
 
-        var isDowned = pawn.Downed;
-        if (!isDowned)
-        {
-            return false;
-        }
+        var snapshot = new CaptureWorkEligibilitySnapshot(
+            HasCapturer: capturer != null,
+            IsPawn: pawn != null,
+            HasHealth: hasHealth,
+            IsDowned: hasHealth && pawn!.Downed,
+            IsSameFactionAsCapturer: capturer != null && pawn != null && pawn.Faction == capturer.Faction,
+            IsShambler: pawn?.IsShambler == true,
+            HasCaptureDesignation: target != null && DesignationService.HasDesignation(target, map),
+            IsInBed: pawn != null && pawn.InBed(),
+            CanCapturerReserve: false);
 
-        var isSameFaction = pawn.Faction == capturer.Faction;
-        var isShambler = pawn.IsShambler;
-        if (isSameFaction || isShambler)
-        {
-            return false;
-        }
-
-        var map = target.Map ?? capturer.Map;
-        var hasDesignation = DesignationService.HasDesignation(target, map);
-        if (!hasDesignation)
-        {
-            return false;
-        }
-
-        var isInBed = pawn.InBed();
-        var canReserve = !isInBed && capturer.CanReserve(pawn, 1, -1, null, forced);
-
-        return policy.IsEligibleForCaptureWork(new CaptureWorkEligibilitySnapshot(
-            HasCapturer: true,
-            IsPawn: true,
-            HasHealth: true,
-            IsDowned: isDowned,
-            IsSameFactionAsCapturer: isSameFaction,
-            IsShambler: isShambler,
-            HasCaptureDesignation: hasDesignation,
-            IsInBed: isInBed,
-            CanCapturerReserve: canReserve));
+        return policy.IsEligibleForCaptureWork(
+            snapshot,
+            canCapturerReserve: () => capturer != null && pawn != null && capturer.CanReserve(pawn, 1, -1, null, forced));
     }
 
-    private PawnDesignationSnapshot CreatePawnDesignationSnapshot(Pawn pawn, Map map, bool? hasDesignationOverride = null)
+    private PawnDesignationSnapshot CreatePawnDesignationSnapshot(Pawn pawn, Map map)
     {
-        var hasDesignation = hasDesignationOverride ?? DesignationService.HasDesignation(pawn, map);
         var hasHealth = pawn.health != null;
 
         return new PawnDesignationSnapshot(
@@ -135,7 +104,7 @@ public class CaptureEligibilityService : ICaptureEligibilityService
             IsPrisonerOfColony: pawn.IsPrisonerOfColony,
             IsHumanlike: pawn.RaceProps?.Humanlike == true,
             IsShambler: pawn.IsShambler,
-            HasCaptureDesignation: hasDesignation);
+            HasCaptureDesignation: DesignationService.HasDesignation(pawn, map));
     }
 
     private static AcceptanceReport ToAcceptanceReport(CaptureAcceptance acceptance)

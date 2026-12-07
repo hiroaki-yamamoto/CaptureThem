@@ -30,4 +30,10 @@ public sealed class CaptureNotificationPolicy : ICaptureNotificationPolicy
     {
         return hasVictim;
     }
+
+    /// <inheritdoc />
+    public bool ShouldNotifyAutoCapturedEnemies(int designatedCount)
+    {
+        return designatedCount > 0;
+    }
 }

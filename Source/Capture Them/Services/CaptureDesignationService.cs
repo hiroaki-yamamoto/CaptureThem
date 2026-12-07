@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using CaptureThem.Interfaces;
 using Verse;
 
@@ -23,7 +22,7 @@ public class CaptureDesignationService : ICaptureDesignationService
             return false;
         }
 
-        var targetMap = map ?? thing.Map ?? (thing as Pawn)?.MapHeld;
+        var targetMap = ResolveMap(thing, map);
         return targetMap?.designationManager?.DesignationOn(thing, DesignationDef) != null;
     }
 
@@ -32,6 +31,11 @@ public class CaptureDesignationService : ICaptureDesignationService
     {
         ArgumentNullException.ThrowIfNull(thing);
         ArgumentNullException.ThrowIfNull(map);
+
+        if (map.designationManager == null)
+        {
+            return;
+        }
 
         map.designationManager.RemoveAllDesignationsOn(thing);
         map.designationManager.AddDesignation(new Designation(thing, DesignationDef));
@@ -45,17 +49,8 @@ public class CaptureDesignationService : ICaptureDesignationService
             return;
         }
 
-        var targetMap = map ?? thing.Map;
-        if (targetMap != null)
-        {
-            targetMap.designationManager.TryRemoveDesignationOn(thing, DesignationDef);
-            return;
-        }
-
-        if (thing is Pawn pawn && pawn.MapHeld != null)
-        {
-            pawn.MapHeld.designationManager.TryRemoveDesignationOn(thing, DesignationDef);
-        }
+        var targetMap = ResolveMap(thing, map);
+        targetMap?.designationManager?.TryRemoveDesignationOn(thing, DesignationDef);
     }
 
     /// <inheritdoc />
@@ -74,11 +69,20 @@ public class CaptureDesignationService : ICaptureDesignationService
     {
         if (map?.designationManager == null)
         {
-            return Enumerable.Empty<Thing>();
+            yield break;
         }
 
-        return map.designationManager.SpawnedDesignationsOfDef(DesignationDef)
-            .Select(designation => designation.target.Thing)
-            .Where(thing => thing != null);
+        foreach (var designation in map.designationManager.SpawnedDesignationsOfDef(DesignationDef))
+        {
+            if (designation.target.Thing is { } thing)
+            {
+                yield return thing;
+            }
+        }
+    }
+
+    private static Map? ResolveMap(Thing thing, Map? map)
+    {
+        return map ?? thing.Map ?? thing.MapHeld;
     }
 }

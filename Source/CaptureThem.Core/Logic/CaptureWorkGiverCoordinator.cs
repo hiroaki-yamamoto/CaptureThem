@@ -103,18 +103,20 @@ public sealed class CaptureWorkGiverCoordinator
     }
 
     /// <summary>
-    /// Creates a capture job for a candidate target if it is a valid pawn.
+    /// Creates a capture job for a candidate target if it is a valid pawn and a destination prisoner bed is found.
     /// </summary>
     /// <typeparam name="TBed">The bed reference type.</typeparam>
     /// <typeparam name="TJob">The job reference type.</typeparam>
     /// <param name="isPawn">Whether the target thing is a pawn.</param>
-    /// <param name="findBed">Delegate searching for the destination bed (invoked with fallback disabled).</param>
-    /// <param name="createJob">Factory creating the capture job from the resolved destination bed.</param>
-    /// <returns>The created job, or <c>null</c> if the target is not a pawn.</returns>
+    /// <param name="findBed">Delegate searching for the destination bed (parameter indicates whether fallback beds are allowed).</param>
+    /// <param name="createJob">Factory creating the capture job from the resolved non-null destination bed.</param>
+    /// <param name="allowFallback">Whether fallback bed search is permitted (e.g., for player-forced jobs).</param>
+    /// <returns>The created job, or <c>null</c> if the target is not a pawn or no destination bed could be found.</returns>
     public TJob? CreateJobOnThing<TBed, TJob>(
         bool isPawn,
         Func<bool, TBed?> findBed,
-        Func<TBed?, TJob?> createJob)
+        Func<TBed, TJob?> createJob,
+        bool allowFallback = false)
         where TBed : class
         where TJob : class
     {
@@ -126,7 +128,12 @@ public sealed class CaptureWorkGiverCoordinator
             return null;
         }
 
-        var destinationBed = findBed(false);
+        var destinationBed = findBed(allowFallback);
+        if (destinationBed == null)
+        {
+            return null;
+        }
+
         return createJob(destinationBed);
     }
 }

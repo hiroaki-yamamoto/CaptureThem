@@ -162,34 +162,27 @@ public sealed class AutoCaptureCoordinator : IRaidDetectionPolicy
     }
 
     /// <summary>
-    /// Handles a raid transitioning into fleeing state and triggers auto-capture if it is a hostile colony raid.
+    /// Handles a raid transitioning into fleeing state and triggers auto-capture if enabled and the lord is a hostile colony raid.
     /// </summary>
     /// <param name="lord">Snapshot of the fleeing lord.</param>
     /// <param name="executeAutoCapture">Callback executing auto-capture for the raid's map and faction.</param>
-    /// <returns>The number of pawns designated, or <c>0</c> if the raid did not qualify.</returns>
+    /// <returns>The number of pawns designated, or <c>0</c> if auto-capture is disabled or the raid did not qualify.</returns>
     public int HandleRaidFleeing(RaidLordSnapshot? lord, Func<int> executeAutoCapture)
     {
-        ArgumentNullException.ThrowIfNull(executeAutoCapture);
-
-        if (!IsHostileColonyRaid(lord))
-        {
-            return 0;
-        }
-
-        return executeAutoCapture();
+        return ExecuteIfHostileRaidConcluded(lord, executeAutoCapture);
     }
 
     /// <summary>
-    /// Handles a pawn in a raid being downed and triggers auto-capture if all raiders in the hostile raid are now incapacitated.
+    /// Handles a pawn in a raid being downed and triggers auto-capture if enabled and all raiders in the hostile raid are now incapacitated.
     /// </summary>
     /// <param name="lord">Snapshot of the raid lord, including its owned pawns.</param>
     /// <param name="executeAutoCapture">Callback executing auto-capture for the raid's map and faction.</param>
-    /// <returns>The number of pawns designated, or <c>0</c> if raiders remain mobile or the lord did not qualify.</returns>
+    /// <returns>The number of pawns designated, or <c>0</c> if auto-capture is disabled, raiders remain mobile, or the lord did not qualify.</returns>
     public int HandleRaidPawnDowned(RaidLordSnapshot? lord, Func<int> executeAutoCapture)
     {
         ArgumentNullException.ThrowIfNull(executeAutoCapture);
 
-        if (!IsHostileColonyRaid(lord))
+        if (!settingsAccessor().AutoCaptureDownedEnemiesAfterRaid || !IsHostileColonyRaid(lord))
         {
             return 0;
         }
@@ -203,16 +196,21 @@ public sealed class AutoCaptureCoordinator : IRaidDetectionPolicy
     }
 
     /// <summary>
-    /// Handles a raid lord being destroyed and triggers auto-capture if it is a hostile colony raid.
+    /// Handles a raid lord being destroyed and triggers auto-capture if enabled and the lord is a hostile colony raid.
     /// </summary>
     /// <param name="lord">Snapshot of the destroyed lord.</param>
     /// <param name="executeAutoCapture">Callback executing auto-capture for the raid's map and faction.</param>
-    /// <returns>The number of pawns designated, or <c>0</c> if the lord did not qualify.</returns>
+    /// <returns>The number of pawns designated, or <c>0</c> if auto-capture is disabled or the lord did not qualify.</returns>
     public int HandleRaidLordDestroyed(RaidLordSnapshot? lord, Func<int> executeAutoCapture)
+    {
+        return ExecuteIfHostileRaidConcluded(lord, executeAutoCapture);
+    }
+
+    private int ExecuteIfHostileRaidConcluded(RaidLordSnapshot? lord, Func<int> executeAutoCapture)
     {
         ArgumentNullException.ThrowIfNull(executeAutoCapture);
 
-        if (!IsHostileColonyRaid(lord))
+        if (!settingsAccessor().AutoCaptureDownedEnemiesAfterRaid || !IsHostileColonyRaid(lord))
         {
             return 0;
         }

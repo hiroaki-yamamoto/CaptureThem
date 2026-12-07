@@ -14,7 +14,9 @@ public interface IPrisonerBedAssignmentService
     /// </summary>
     /// <param name="victim">The downed pawn to be imprisoned.</param>
     /// <param name="capturer">The pawn who will transport the victim.</param>
-    /// <param name="allowFallback">Whether fallback beds (e.g. medical/non-ideal beds) are checked if primary search fails.</param>
+    /// <param name="allowFallback">
+    /// Whether a fallback search ignoring other pawns' reservations is executed if the primary search fails.
+    /// </param>
     /// <returns>A suitable <see cref="Building_Bed"/>, or <c>null</c> if no bed is available.</returns>
     Building_Bed? FindBedFor(Pawn victim, Pawn capturer, bool allowFallback = true);
 

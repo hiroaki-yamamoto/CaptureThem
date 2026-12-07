@@ -64,4 +64,25 @@ public class CaptureNotificationService : ICaptureNotificationService
             MessageTypeDefOf.RejectInput,
             false);
     }
+
+    /// <inheritdoc />
+    public void NotifyAutoCapturedEnemies(int designatedCount)
+    {
+        if (!policy.ShouldNotifyAutoCapturedEnemies(designatedCount))
+        {
+            return;
+        }
+
+        try
+        {
+            Messages.Message(
+                "CaptureThem_AutoCapturedEnemiesMessage".Translate(designatedCount),
+                MessageTypeDefOf.NeutralEvent,
+                historical: false);
+        }
+        catch
+        {
+            // Silently ignore if message queue or DefOf is uninitialized in isolated environments
+        }
+    }
 }

@@ -224,6 +224,25 @@ public class AutoCaptureCoordinatorTests
         Assert.AreEqual(1, calls);
     }
 
+    [TestMethod]
+    public void HandleRaidEvents_ShortCircuitWithoutInvokingCallback_WhenAutoCaptureIsDisabled()
+    {
+        mockSettings.Setup(s => s.AutoCaptureDownedEnemiesAfterRaid).Returns(false);
+
+        var defeatedRaid = new RaidLordSnapshot(
+            HasMap: true,
+            HasFaction: true,
+            IsHostileToPlayer: true,
+            LordJobTypeName: "LordJob_AssaultColony",
+            OwnedPawns: [new RaidPawnSnapshot(IsSpawned: true, IsDowned: true, IsDead: false)]);
+
+        var calls = 0;
+        Assert.AreEqual(0, coordinator.HandleRaidFleeing(defeatedRaid, () => ++calls));
+        Assert.AreEqual(0, coordinator.HandleRaidPawnDowned(defeatedRaid, () => ++calls));
+        Assert.AreEqual(0, coordinator.HandleRaidLordDestroyed(defeatedRaid, () => ++calls));
+        Assert.AreEqual(0, calls);
+    }
+
     private sealed record FakeFaction(string Name);
 
     private sealed class FakePawn(FakeFaction? faction, bool eligible)

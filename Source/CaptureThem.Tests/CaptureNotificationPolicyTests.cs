@@ -45,4 +45,13 @@ public class CaptureNotificationPolicyTests
         Assert.IsFalse(policy.ShouldNotifyNoPrisonerBed(false));
         Assert.IsTrue(policy.ShouldNotifyNoPrisonerBed(true));
     }
+
+    [TestMethod]
+    public void ShouldNotifyAutoCapturedEnemies_ReturnsTrueOnlyWhenCountIsPositive()
+    {
+        Assert.IsFalse(policy.ShouldNotifyAutoCapturedEnemies(-1));
+        Assert.IsFalse(policy.ShouldNotifyAutoCapturedEnemies(0));
+        Assert.IsTrue(policy.ShouldNotifyAutoCapturedEnemies(1));
+        Assert.IsTrue(policy.ShouldNotifyAutoCapturedEnemies(5));
+    }
 }

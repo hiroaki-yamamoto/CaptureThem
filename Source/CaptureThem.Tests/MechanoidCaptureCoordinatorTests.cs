@@ -259,25 +259,22 @@ public class MechanoidCaptureCoordinatorTests
         IEnumerable<FakePawn>? playerPawns = null,
         Action<FakePawn>? onNotifyDisabledWorkTypes = null)
     {
+        var defCatalog = new FakeMechanoidDefCatalog(
+            biotechActive,
+            captureWorkType,
+            haulingWorkType,
+            doctorWorkType,
+            allDefs ?? Array.Empty<FakeDef>());
+
+        var pawnWorkAdapter = new FakeMechanoidPawnWorkAdapter(
+            DefaultWorkPriority,
+            playerPawns ?? Array.Empty<FakePawn>(),
+            onNotifyDisabledWorkTypes ?? (static _ => { }));
+
         return new MechanoidCaptureCoordinator<FakeDef, FakeWorkType, FakePawn>(
-            settingsAccessor: () => settings,
-            isBiotechActiveProvider: () => biotechActive,
-            captureWorkTypeProvider: () => captureWorkType,
-            haulingWorkTypeProvider: () => haulingWorkType,
-            doctorWorkTypeProvider: () => doctorWorkType,
-            allDefsProvider: () => allDefs ?? Array.Empty<FakeDef>(),
-            isMechanoidDefPredicate: static d => d.IsMechanoid,
-            getEnabledWorkTypesFunc: static d => d.EnabledWorkTypes,
-            playerPawnsProvider: () => playerPawns ?? Array.Empty<FakePawn>(),
-            isColonyMechPredicate: static p => p.IsColonyMech,
-            isWorkSettingsInitializedPredicate: static p => p.WorkSettingsInitialized,
-            getPawnDefFunc: static p => p.Def,
-            notifyDisabledWorkTypesAction: onNotifyDisabledWorkTypes ?? (static _ => { }),
-            isWorkTypeDisabledPredicate: static (p, wt) => !p.Def.EnabledWorkTypes.Contains(wt),
-            getWorkPriorityFunc: static (p, wt) => p.Priorities.GetValueOrDefault(wt, 0),
-            setWorkPriorityAction: static (p, wt, prio) => p.Priorities[wt] = prio,
-            disableWorkTypeAction: static (p, wt) => p.Priorities[wt] = 0,
-            defaultWorkPriority: DefaultWorkPriority);
+            settings,
+            defCatalog,
+            pawnWorkAdapter);
     }
 
     private static FakeDef CreateMechanoidDef(string name, params FakeWorkType[] enabledWorkTypes)
@@ -288,6 +285,39 @@ public class MechanoidCaptureCoordinatorTests
     private static FakeDef CreateHumanlikeDef(string name)
     {
         return new FakeDef(name, isMechanoid: false, new List<FakeWorkType>());
+    }
+
+    private sealed class FakeMechanoidDefCatalog(
+        bool isBiotechActive,
+        FakeWorkType? captureWorkType,
+        FakeWorkType? haulingWorkType,
+        FakeWorkType? doctorWorkType,
+        IEnumerable<FakeDef> allDefs) : IMechanoidDefCatalog<FakeDef, FakeWorkType>
+    {
+        public bool IsBiotechActive => isBiotechActive;
+        public FakeWorkType? CaptureWorkType => captureWorkType;
+        public FakeWorkType? HaulingWorkType => haulingWorkType;
+        public FakeWorkType? DoctorWorkType => doctorWorkType;
+        public IEnumerable<FakeDef> GetAllDefs() => allDefs;
+        public bool IsMechanoidDef(FakeDef def) => def.IsMechanoid;
+        public IList<FakeWorkType>? GetEnabledWorkTypes(FakeDef def) => def.EnabledWorkTypes;
+    }
+
+    private sealed class FakeMechanoidPawnWorkAdapter(
+        int defaultWorkPriority,
+        IEnumerable<FakePawn> playerPawns,
+        Action<FakePawn> onNotifyDisabledWorkTypes) : IMechanoidPawnWorkAdapter<FakeDef, FakeWorkType, FakePawn>
+    {
+        public int DefaultWorkPriority => defaultWorkPriority;
+        public IEnumerable<FakePawn> GetPlayerPawns() => playerPawns;
+        public bool IsColonyMech(FakePawn pawn) => pawn.IsColonyMech;
+        public bool IsWorkSettingsInitialized(FakePawn pawn) => pawn.WorkSettingsInitialized;
+        public FakeDef? GetPawnDef(FakePawn pawn) => pawn.Def;
+        public void NotifyDisabledWorkTypesChanged(FakePawn pawn) => onNotifyDisabledWorkTypes(pawn);
+        public bool IsWorkTypeDisabled(FakePawn pawn, FakeWorkType workType) => !pawn.Def.EnabledWorkTypes.Contains(workType);
+        public int GetWorkPriority(FakePawn pawn, FakeWorkType workType) => pawn.Priorities.GetValueOrDefault(workType, 0);
+        public void SetWorkPriority(FakePawn pawn, FakeWorkType workType, int priority) => pawn.Priorities[workType] = priority;
+        public void DisableWorkType(FakePawn pawn, FakeWorkType workType) => pawn.Priorities[workType] = 0;
     }
 
     private sealed class FakeWorkType(string name)

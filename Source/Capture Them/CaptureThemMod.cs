@@ -45,7 +45,7 @@ public class CaptureThemMod : Mod
             ref Settings.autoCaptureDownedEnemiesAfterRaid,
             "CaptureThem_AutoCaptureAfterRaid_Desc".Translate());
 
-        if (ModsConfig.BiotechActive)
+        if (CaptureThemServices.MechanoidCaptureService.IsBiotechActive)
         {
             var previousAllowHauling = Settings.allowHaulingMechanoids;
             var previousAllowMedical = Settings.allowMedicalMechanoids;

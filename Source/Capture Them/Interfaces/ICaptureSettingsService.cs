@@ -11,4 +11,16 @@ public interface ICaptureSettingsService
     /// designated for capture once an enemy raid on the colony concludes.
     /// </summary>
     bool AutoCaptureDownedEnemiesAfterRaid { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether mechanoids capable of hauling should be allowed
+    /// to perform Capture work when Biotech is active.
+    /// </summary>
+    bool AllowHaulingMechanoids { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether mechanoids capable of medical work should be allowed
+    /// to perform Capture work when Biotech is active.
+    /// </summary>
+    bool AllowMedicalMechanoids { get; set; }
 }

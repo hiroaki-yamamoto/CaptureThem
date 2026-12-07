@@ -1,3 +1,4 @@
+using CaptureThem.Services;
 using UnityEngine;
 using Verse;
 
@@ -44,6 +45,36 @@ public class CaptureThemMod : Mod
             ref Settings.autoCaptureDownedEnemiesAfterRaid,
             "CaptureThem_AutoCaptureAfterRaid_Desc".Translate());
 
+        if (ModsConfig.BiotechActive)
+        {
+            var previousAllowHauling = Settings.allowHaulingMechanoids;
+            var previousAllowMedical = Settings.allowMedicalMechanoids;
+
+            listingStandard.Gap();
+            listingStandard.CheckboxLabeled(
+                "CaptureThem_AllowHaulingMechanoids_Label".Translate(),
+                ref Settings.allowHaulingMechanoids,
+                "CaptureThem_AllowHaulingMechanoids_Desc".Translate());
+
+            listingStandard.CheckboxLabeled(
+                "CaptureThem_AllowMedicalMechanoids_Label".Translate(),
+                ref Settings.allowMedicalMechanoids,
+                "CaptureThem_AllowMedicalMechanoids_Desc".Translate());
+
+            if (previousAllowHauling != Settings.allowHaulingMechanoids ||
+                previousAllowMedical != Settings.allowMedicalMechanoids)
+            {
+                CaptureThemServices.MechanoidCaptureService.ApplySettings();
+            }
+        }
+
         listingStandard.End();
+    }
+
+    /// <inheritdoc />
+    public override void WriteSettings()
+    {
+        base.WriteSettings();
+        CaptureThemServices.MechanoidCaptureService.ApplySettings();
     }
 }

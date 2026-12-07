@@ -31,6 +31,7 @@ public class ServicesTests
         Assert.IsNotNull(CaptureThemServices.JobFactory);
         Assert.IsNotNull(CaptureThemServices.SettingsService);
         Assert.IsNotNull(CaptureThemServices.AutoCaptureService);
+        Assert.IsNotNull(CaptureThemServices.MechanoidCaptureService);
     }
 
     [TestMethod]
@@ -44,6 +45,7 @@ public class ServicesTests
         var mockJob = new Mock<ICaptureJobFactory>();
         var mockSettings = new Mock<ICaptureSettingsService>();
         var mockAutoCapture = new Mock<IAutoCaptureService>();
+        var mockMechanoidCapture = new Mock<IMechanoidCaptureService>();
 
         CaptureThemServices.DesignationService = mockDesignation.Object;
         CaptureThemServices.EligibilityService = mockEligibility.Object;
@@ -53,6 +55,7 @@ public class ServicesTests
         CaptureThemServices.JobFactory = mockJob.Object;
         CaptureThemServices.SettingsService = mockSettings.Object;
         CaptureThemServices.AutoCaptureService = mockAutoCapture.Object;
+        CaptureThemServices.MechanoidCaptureService = mockMechanoidCapture.Object;
 
         Assert.AreSame(mockDesignation.Object, CaptureThemServices.DesignationService);
         Assert.AreSame(mockEligibility.Object, CaptureThemServices.EligibilityService);
@@ -62,6 +65,7 @@ public class ServicesTests
         Assert.AreSame(mockJob.Object, CaptureThemServices.JobFactory);
         Assert.AreSame(mockSettings.Object, CaptureThemServices.SettingsService);
         Assert.AreSame(mockAutoCapture.Object, CaptureThemServices.AutoCaptureService);
+        Assert.AreSame(mockMechanoidCapture.Object, CaptureThemServices.MechanoidCaptureService);
 
         CaptureThemServices.ResetToDefaults();
 
@@ -73,5 +77,6 @@ public class ServicesTests
         Assert.AreNotSame(mockJob.Object, CaptureThemServices.JobFactory);
         Assert.AreNotSame(mockSettings.Object, CaptureThemServices.SettingsService);
         Assert.AreNotSame(mockAutoCapture.Object, CaptureThemServices.AutoCaptureService);
+        Assert.AreNotSame(mockMechanoidCapture.Object, CaptureThemServices.MechanoidCaptureService);
     }
 }

@@ -3,7 +3,9 @@
   <identifier>CaptureThem</identifier>
   <version>1.7.0</version>
   <dependencies />
-  <incompatibleWith />
+  <incompatibleWith>
+    <li>Pa.Capturethem.patch</li>
+  </incompatibleWith>
   <loadBefore />
   <loadAfter />
   <manifestUri>https://raw.githubusercontent.com/emipa606/CaptureThem/master/About/Manifest.xml</manifestUri>

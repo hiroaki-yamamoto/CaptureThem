@@ -7,4 +7,8 @@
   <CaptureThem_AutoCaptureAfterRaid_Label>Automatically capture downed enemy pawns after raid</CaptureThem_AutoCaptureAfterRaid_Label>
   <CaptureThem_AutoCaptureAfterRaid_Desc>When an enemy raid on your colony ends, automatically designates eligible downed hostile pawns for capture.</CaptureThem_AutoCaptureAfterRaid_Desc>
   <CaptureThem_AutoCapturedEnemiesMessage>Automatically designated {0} downed enemies for capture after raid.</CaptureThem_AutoCapturedEnemiesMessage>
+  <CaptureThem_AllowHaulingMechanoids_Label>Allow hauling mechanoids to capture</CaptureThem_AllowHaulingMechanoids_Label>
+  <CaptureThem_AllowHaulingMechanoids_Desc>When Biotech is active, mechanoids capable of hauling can automatically perform Capture work.</CaptureThem_AllowHaulingMechanoids_Desc>
+  <CaptureThem_AllowMedicalMechanoids_Label>Allow medical mechanoids to capture</CaptureThem_AllowMedicalMechanoids_Label>
+  <CaptureThem_AllowMedicalMechanoids_Desc>When Biotech is active, mechanoids capable of medical work can automatically perform Capture work.</CaptureThem_AllowMedicalMechanoids_Desc>
 </LanguageData>

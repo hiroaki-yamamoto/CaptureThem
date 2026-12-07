@@ -35,4 +35,32 @@ public class CaptureSettingsServiceTests
         settingsService.AutoCaptureDownedEnemiesAfterRaid = true;
         Assert.IsTrue(settingsService.AutoCaptureDownedEnemiesAfterRaid);
     }
+
+    [TestMethod]
+    public void AllowHaulingMechanoids_DefaultsToFalse_AndCanBeToggled()
+    {
+        var settingsService = new CaptureSettingsService();
+
+        Assert.IsFalse(settingsService.AllowHaulingMechanoids);
+
+        settingsService.AllowHaulingMechanoids = true;
+        Assert.IsTrue(settingsService.AllowHaulingMechanoids);
+
+        settingsService.AllowHaulingMechanoids = false;
+        Assert.IsFalse(settingsService.AllowHaulingMechanoids);
+    }
+
+    [TestMethod]
+    public void AllowMedicalMechanoids_DefaultsToFalse_AndCanBeToggled()
+    {
+        var settingsService = new CaptureSettingsService();
+
+        Assert.IsFalse(settingsService.AllowMedicalMechanoids);
+
+        settingsService.AllowMedicalMechanoids = true;
+        Assert.IsTrue(settingsService.AllowMedicalMechanoids);
+
+        settingsService.AllowMedicalMechanoids = false;
+        Assert.IsFalse(settingsService.AllowMedicalMechanoids);
+    }
 }

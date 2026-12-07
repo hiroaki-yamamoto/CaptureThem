@@ -10,4 +10,8 @@
   <CaptureThem_AutoCaptureAfterRaid_Label>敌对袭击结束后自动捕获倒地的敌人</CaptureThem_AutoCaptureAfterRaid_Label>
   <CaptureThem_AutoCaptureAfterRaid_Desc>敌对派系对殖民地的袭击结束后，自动将倒地的敌对小人指定为捕获目标。</CaptureThem_AutoCaptureAfterRaid_Desc>
   <CaptureThem_AutoCapturedEnemiesMessage>袭击结束后已自动将 {0} 名倒地的敌人指定为捕获目标。</CaptureThem_AutoCapturedEnemiesMessage>
+  <CaptureThem_AllowHaulingMechanoids_Label>允许运输机械体进行捕获</CaptureThem_AllowHaulingMechanoids_Label>
+  <CaptureThem_AllowHaulingMechanoids_Desc>启用生物技术（Biotech）DLC时，具备运输能力的机械体也可以执行捕获工作。</CaptureThem_AllowHaulingMechanoids_Desc>
+  <CaptureThem_AllowMedicalMechanoids_Label>允许医疗机械体进行捕获</CaptureThem_AllowMedicalMechanoids_Label>
+  <CaptureThem_AllowMedicalMechanoids_Desc>启用生物技术（Biotech）DLC时，具备医疗能力的机械体也可以执行捕获工作。</CaptureThem_AllowMedicalMechanoids_Desc>
 </LanguageData>

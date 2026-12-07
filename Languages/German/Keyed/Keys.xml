@@ -8,4 +8,8 @@
   <CaptureThem_AutoCaptureAfterRaid_Label>Niedergeschlagene Feinde nach Überfall automatisch gefangen nehmen</CaptureThem_AutoCaptureAfterRaid_Label>
   <CaptureThem_AutoCaptureAfterRaid_Desc>Wenn ein feindlicher Überfall auf deine Kolonie endet, werden geeignete niedergeschlagene feindliche Kolonisten automatisch zur Gefangennahme markiert.</CaptureThem_AutoCaptureAfterRaid_Desc>
   <CaptureThem_AutoCapturedEnemiesMessage>{0} niedergeschlagene Feinde wurden nach dem Überfall automatisch zur Gefangennahme markiert.</CaptureThem_AutoCapturedEnemiesMessage>
+  <CaptureThem_AllowHaulingMechanoids_Label>Transport-Mechanoiden das Gefangennehmen erlauben</CaptureThem_AllowHaulingMechanoids_Label>
+  <CaptureThem_AllowHaulingMechanoids_Desc>Wenn Biotech aktiv ist, können Mechanoiden mit Transportfähigkeit Gefangennahme-Aufgaben ausführen.</CaptureThem_AllowHaulingMechanoids_Desc>
+  <CaptureThem_AllowMedicalMechanoids_Label>Medizin-Mechanoiden das Gefangennehmen erlauben</CaptureThem_AllowMedicalMechanoids_Label>
+  <CaptureThem_AllowMedicalMechanoids_Desc>Wenn Biotech aktiv ist, können Mechanoiden mit medizinischer Fähigkeit Gefangennahme-Aufgaben ausführen.</CaptureThem_AllowMedicalMechanoids_Desc>
 </LanguageData>

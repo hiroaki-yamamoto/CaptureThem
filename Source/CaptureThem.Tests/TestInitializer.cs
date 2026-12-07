@@ -70,6 +70,16 @@ public class TestInitializer
             {
                 CaptureThemDefOf.CaptureThemCapture = new Verse.DesignationDef { defName = "CaptureThemCapture" };
             }
+
+            if (RimWorld.FleshTypeDefOf.Normal == null)
+            {
+                RimWorld.FleshTypeDefOf.Normal = new RimWorld.FleshTypeDef { defName = "Normal" };
+            }
+
+            if (RimWorld.FleshTypeDefOf.Mechanoid == null)
+            {
+                RimWorld.FleshTypeDefOf.Mechanoid = new RimWorld.FleshTypeDef { defName = "Mechanoid" };
+            }
         }
         catch
         {

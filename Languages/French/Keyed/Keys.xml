@@ -8,4 +8,8 @@
   <CaptureThem_AutoCaptureAfterRaid_Label>Capturer automatiquement les ennemis à terre après un raid</CaptureThem_AutoCaptureAfterRaid_Label>
   <CaptureThem_AutoCaptureAfterRaid_Desc>Lorsqu'un raid ennemi sur votre colonie se termine, désigne automatiquement les ennemis à terre éligibles pour la capture.</CaptureThem_AutoCaptureAfterRaid_Desc>
   <CaptureThem_AutoCapturedEnemiesMessage>{0} ennemis à terre ont été automatiquement désignés pour capture suite au raid.</CaptureThem_AutoCapturedEnemiesMessage>
+  <CaptureThem_AllowHaulingMechanoids_Label>Autoriser les mécanoïdes de transport à capturer</CaptureThem_AllowHaulingMechanoids_Label>
+  <CaptureThem_AllowHaulingMechanoids_Desc>Lorsque Biotech est actif, les mécanoïdes capables de transporter peuvent effectuer le travail de capture.</CaptureThem_AllowHaulingMechanoids_Desc>
+  <CaptureThem_AllowMedicalMechanoids_Label>Autoriser les mécanoïdes médicaux à capturer</CaptureThem_AllowMedicalMechanoids_Label>
+  <CaptureThem_AllowMedicalMechanoids_Desc>Lorsque Biotech est actif, les mécanoïdes capables de soins médicaux peuvent effectuer le travail de capture.</CaptureThem_AllowMedicalMechanoids_Desc>
 </LanguageData>

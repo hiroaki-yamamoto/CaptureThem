@@ -9,6 +9,8 @@ namespace CaptureThem.Services;
 public class CaptureSettingsService : ICaptureSettingsService
 {
     private bool? overrideAutoCapture;
+    private bool? overrideAllowHaulingMechanoids;
+    private bool? overrideAllowMedicalMechanoids;
 
     /// <inheritdoc />
     public bool AutoCaptureDownedEnemiesAfterRaid
@@ -22,6 +24,36 @@ public class CaptureSettingsService : ICaptureSettingsService
             }
 
             overrideAutoCapture = value;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool AllowHaulingMechanoids
+    {
+        get => overrideAllowHaulingMechanoids ?? CaptureThemMod.Settings?.allowHaulingMechanoids ?? false;
+        set
+        {
+            if (CaptureThemMod.Settings != null)
+            {
+                CaptureThemMod.Settings.allowHaulingMechanoids = value;
+            }
+
+            overrideAllowHaulingMechanoids = value;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool AllowMedicalMechanoids
+    {
+        get => overrideAllowMedicalMechanoids ?? CaptureThemMod.Settings?.allowMedicalMechanoids ?? false;
+        set
+        {
+            if (CaptureThemMod.Settings != null)
+            {
+                CaptureThemMod.Settings.allowMedicalMechanoids = value;
+            }
+
+            overrideAllowMedicalMechanoids = value;
         }
     }
 }

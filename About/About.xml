@@ -22,6 +22,9 @@
   <loadAfter>
     <li>brrainz.harmony</li>
   </loadAfter>
+  <incompatibleWith>
+    <li>Pa.Capturethem.patch</li>
+  </incompatibleWith>
   <description>[img]https://img.litet.net/logos/Info.png[/img]
 Update of busted_bunnys mod https://steamcommunity.com/sharedfiles/filedetails/?id=2582758172
 

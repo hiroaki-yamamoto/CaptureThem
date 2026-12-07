@@ -7,4 +7,8 @@
   <CaptureThem_AutoCaptureAfterRaid_Label>敵対勢力による襲撃終了後、ダウンした敵を自動捕獲</CaptureThem_AutoCaptureAfterRaid_Label>
   <CaptureThem_AutoCaptureAfterRaid_Desc>敵対勢力によるコロニーへの襲撃終了後、ダウンしている敵性ポーンを自動的に捕獲対象に指定します。</CaptureThem_AutoCaptureAfterRaid_Desc>
   <CaptureThem_AutoCapturedEnemiesMessage>襲撃終了に伴い、ダウンしている敵性ポーン{0}人を捕獲対象に指定しました。</CaptureThem_AutoCapturedEnemiesMessage>
+  <CaptureThem_AllowHaulingMechanoids_Label>運搬メカノイドによる捕獲を許可</CaptureThem_AllowHaulingMechanoids_Label>
+  <CaptureThem_AllowHaulingMechanoids_Desc>Biotechが有効な場合、運搬能力を持つメカノイドも「捕獲」作業を行えるようになります。</CaptureThem_AllowHaulingMechanoids_Desc>
+  <CaptureThem_AllowMedicalMechanoids_Label>医療メカノイドによる捕獲を許可</CaptureThem_AllowMedicalMechanoids_Label>
+  <CaptureThem_AllowMedicalMechanoids_Desc>Biotechが有効な場合、医療行為ができるメカノイドも「捕獲」作業を行えるようになります。</CaptureThem_AllowMedicalMechanoids_Desc>
 </LanguageData>

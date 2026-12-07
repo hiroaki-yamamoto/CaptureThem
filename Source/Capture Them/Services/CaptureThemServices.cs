@@ -16,6 +16,7 @@ public static class CaptureThemServices
     private static ICaptureJobFactory? jobFactory;
     private static ICaptureSettingsService? settingsService;
     private static IAutoCaptureService? autoCaptureService;
+    private static IMechanoidCaptureService? mechanoidCaptureService;
 
     /// <summary>
     /// Gets or sets the designation service instance.
@@ -90,6 +91,15 @@ public static class CaptureThemServices
     }
 
     /// <summary>
+    /// Gets or sets the mechanoid capture service instance.
+    /// </summary>
+    public static IMechanoidCaptureService MechanoidCaptureService
+    {
+        get => mechanoidCaptureService ??= new MechanoidCaptureService(SettingsService);
+        set => mechanoidCaptureService = value;
+    }
+
+    /// <summary>
     /// Resets all service instances to their default implementations.
     /// Particularly useful in test teardown routines.
     /// </summary>
@@ -103,5 +113,6 @@ public static class CaptureThemServices
         jobFactory = null;
         settingsService = null;
         autoCaptureService = null;
+        mechanoidCaptureService = null;
     }
 }

@@ -14,17 +14,19 @@ Capture Them (Continued) is an updated version of busted_bunny's RimWorld mod de
 - **Automation Tool:** Allows players to mark downed enemy pawns for capture using a new designation tool in the order menu.
 - **Tool Accessibility:** The designation tool is easily accessible when selecting any downed pawns not belonging to the player's faction.
 - **Automated Capture After Raid:** Automatically designates eligible downed hostile pawns for capture once an enemy raid concludes (via fleeing, all raiders downed, or raid Lord cleanup), configurable in Mod Settings.
+- **Biotech Mechanoid Support:** When RimWorld Biotech is active, Mod Options expose independent toggles to allow hauling-capable mechanoids (`WorkTypeDefOf.Hauling`) and/or medical-capable mechanoids (`WorkTypeDefOf.Doctor`) to perform Capture work. Evaluated per `ThingDef` with duplicate-entry guards so modded mechanoids possessing both hauling and medical capabilities never receive duplicate `CaptureThemCapture` work entries or conflicting state changes, and existing colony mechanoids are synchronized at startup, on settings changes, and on save load.
 - **Bed Search Negative Cache & Throttling:** When prisoner beds are full or unavailable on a map, subsequent searches are throttled with a tick-based negative cache (default 250 ticks) to eliminate wasted AI search cycles while maintaining self-healing capability and instant cache invalidation upon prisoner departures.
 - **Compatibilities and Patches:**
   - Special patch compatibility with Misc. Robots++ integration.
-  - Translations available in English and Simplified Chinese.
+  - Declared incompatible with *Go fXXing Capture them! Plus* (Workshop ID: `3340497788`, packageId: `Pa.Capturethem.patch`) in `About/About.xml` and `About/Manifest.xml`.
+  - Translations available in English, Japanese, Simplified Chinese, French, and German.
 
 ## Coding Patterns and Conventions
 - Adopts standard C# coding practices, using clear class and method naming conventions for easier readability and maintenance.
 - All method names follow PascalCase, while variable names follow camelCase conventions.
 - Proper use of access modifiers to encapsulate implementation details and expose necessary functionalities.
 - Adheres strictly to **SOLID principles**:
-  - **Single Responsibility Principle (SRP):** Split large responsibilities (designation management, target eligibility, threat assessment, bed allocation, notification, and job creation) into dedicated service interfaces (`ICaptureDesignationService`, `ICaptureEligibilityService`, `IThreatAssessmentService`, `IPrisonerBedAssignmentService`, `ICaptureNotificationService`, `ICaptureJobFactory`).
+  - **Single Responsibility Principle (SRP):** Split large responsibilities (designation management, target eligibility, threat assessment, bed allocation, notification, job creation, settings access, auto-capture orchestration, and Biotech mechanoid capture integration) into dedicated service interfaces (`ICaptureDesignationService`, `ICaptureEligibilityService`, `IThreatAssessmentService`, `IPrisonerBedAssignmentService`, `ICaptureNotificationService`, `ICaptureJobFactory`, `ICaptureSettingsService`, `IAutoCaptureService`, `IMechanoidCaptureService`).
   - **Open/Closed Principle (OCP):** Eligibility rules and threat assessments can be extended or modified via service implementations without modifying core UI or AI classes.
   - **Liskov Substitution Principle (LSP):** `Designator_CapturePawn` and `WorkGiver_CapturePrisoners` faithfully respect the contracts of base RimWorld classes (`Designator` and `WorkGiver_RescueDowned`).
   - **Interface Segregation Principle (ISP):** Clients depend only on the specific interfaces they require rather than a monolithic manager.
@@ -44,6 +46,7 @@ Capture Them (Continued) is an updated version of busted_bunny's RimWorld mod de
   - **Lord_Notify_PawnDowned.cs**: Postfix patch checks if all raiders in a hostile raid Lord are downed and triggers automated capture.
   - **Pawn_GuestTracker_SetGuestStatus.cs**: Postfix patch ensures captured pawns are properly assigned guest status, and invalidates prisoner bed negative cache when pawns transition away from prisoner status.
   - **Pawn_HealthTracker_MakeUndowned.cs**: Prefix patch handles events when pawns regain consciousness.
+  - **Pawn_WorkSettings_ExposeData.cs**: Postfix patch synchronizes Biotech colony mechanoid work settings on `LoadSaveMode.PostLoadInit` after loading a saved game.
   - **ReverseDesignatorDatabase_InitDesignators.cs**: Postfix patch adds the capture designator tool to the game's UI.
 
 ## Suggestions for Agents

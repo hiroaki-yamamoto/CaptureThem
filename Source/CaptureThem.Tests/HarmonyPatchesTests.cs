@@ -122,6 +122,30 @@ public class HarmonyPatchesTests
     }
 
     [TestMethod]
+    public void Pawn_WorkSettings_ExposeData_SyncsMechanoidWork_OnlyOnPostLoadInit()
+    {
+        var mockMechanoidCapture = new Mock<IMechanoidCaptureService>();
+        CaptureThemServices.MechanoidCaptureService = mockMechanoidCapture.Object;
+        var pawn = new Pawn();
+
+        var previousMode = Scribe.mode;
+        try
+        {
+            Scribe.mode = LoadSaveMode.Saving;
+            Pawn_WorkSettings_ExposeData.Postfix(pawn);
+            mockMechanoidCapture.Verify(m => m.SyncPawnWorkSettings(It.IsAny<Pawn>()), Times.Never);
+
+            Scribe.mode = LoadSaveMode.PostLoadInit;
+            Pawn_WorkSettings_ExposeData.Postfix(pawn);
+            mockMechanoidCapture.Verify(m => m.SyncPawnWorkSettings(pawn), Times.Once);
+        }
+        finally
+        {
+            Scribe.mode = previousMode;
+        }
+    }
+
+    [TestMethod]
     public void AllHarmonyPatches_HaveValidTargetMethodsAndParameterBindings()
     {
         var assembly = typeof(StartUp).Assembly;

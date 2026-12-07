@@ -12,6 +12,9 @@
     <InternalsVisibleTo Include="CaptureThem.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\CaptureThem.Core\CaptureThem.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Krafs.Rimworld.Ref">
       <Version>1.7.5028</Version>
       <ExcludeAssets>runtime</ExcludeAssets>

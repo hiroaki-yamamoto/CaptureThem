@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <DebugType>portable</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <FileVersion>1.7.0</FileVersion>
+    <AssemblyVersion>1.7</AssemblyVersion>
+    <Product>Capture Them (Continued)</Product>
+    <Copyright>© busted_bunny 2026 - MIT License</Copyright>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CaptureThem.Tests" />
+  </ItemGroup>
+</Project>

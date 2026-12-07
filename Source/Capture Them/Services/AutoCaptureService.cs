@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using CaptureThem.Core.Logic;
+using CaptureThem.Core.Models;
 using CaptureThem.Interfaces;
 using RimWorld;
 using Verse;
@@ -7,15 +10,16 @@ using Verse.AI.Group;
 namespace CaptureThem.Services;
 
 /// <summary>
-/// Default implementation of <see cref="IAutoCaptureService"/>.
-/// Coordinates raid detection and automated capture designation in accordance with SOLID principles.
+/// RimWorld adapter implementing <see cref="IAutoCaptureService"/>.
+/// Translates RimWorld <see cref="Lord"/>, <see cref="Map"/>, and <see cref="Faction"/> instances into pure snapshots
+/// and delegates raid detection and post-raid orchestration to <see cref="AutoCaptureCoordinator"/>.
 /// </summary>
 public class AutoCaptureService : IAutoCaptureService
 {
-    private readonly Func<ICaptureSettingsService> settingsServiceAccessor;
     private readonly Func<ICaptureEligibilityService> eligibilityServiceAccessor;
     private readonly Func<ICaptureDesignationService> designationServiceAccessor;
     private readonly Func<Faction?, bool> isHostileToPlayerPredicate;
+    private readonly AutoCaptureCoordinator coordinator;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AutoCaptureService"/> class.
@@ -30,7 +34,7 @@ public class AutoCaptureService : IAutoCaptureService
         ICaptureDesignationService? designationService = null,
         Func<Faction?, bool>? isHostileToPlayerPredicate = null)
     {
-        settingsServiceAccessor = settingsService != null
+        Func<Core.Interfaces.ICaptureSettingsService> settingsAccessor = settingsService != null
             ? () => settingsService
             : () => CaptureThemServices.SettingsService;
 
@@ -43,152 +47,114 @@ public class AutoCaptureService : IAutoCaptureService
             : () => CaptureThemServices.DesignationService;
 
         this.isHostileToPlayerPredicate = isHostileToPlayerPredicate ?? IsHostileToPlayerDefault;
+        coordinator = new AutoCaptureCoordinator(settingsAccessor);
     }
 
-    private ICaptureSettingsService SettingsService => settingsServiceAccessor();
     private ICaptureEligibilityService EligibilityService => eligibilityServiceAccessor();
     private ICaptureDesignationService DesignationService => designationServiceAccessor();
 
     /// <inheritdoc />
     public bool IsHostileColonyRaid(Lord? lord)
     {
-        var map = SafeGetMap(lord);
-        if (lord == null || map == null || lord.faction == null || lord.LordJob == null)
-        {
-            return false;
-        }
-
-        if (!isHostileToPlayerPredicate(lord.faction))
-        {
-            return false;
-        }
-
-        var job = lord.LordJob;
-        if (job is LordJob_AssaultColony ||
-            job is LordJob_Siege ||
-            job is LordJob_StageThenAttack ||
-            job is LordJob_SleepThenAssaultColony ||
-            job is LordJob_BossgroupAssaultColony)
-        {
-            return true;
-        }
-
-        var jobTypeName = job.GetType().Name;
-        return jobTypeName.Contains("AssaultColony") ||
-               jobTypeName.Contains("Siege") ||
-               jobTypeName.Contains("StageThenAttack");
+        return coordinator.IsHostileColonyRaid(CreateLordSnapshot(lord, includeOwnedPawns: false));
     }
 
     /// <inheritdoc />
     public int AutoCaptureDownedEnemiesAfterRaid(Map? map, Faction? raidFaction = null)
     {
-        if (map == null || !SettingsService.AutoCaptureDownedEnemiesAfterRaid)
-        {
-            return 0;
-        }
-
-        var allPawns = map.mapPawns?.AllPawnsSpawned;
-        if (allPawns == null)
-        {
-            return 0;
-        }
-
-        int designatedCount = 0;
-        for (int i = 0; i < allPawns.Count; i++)
-        {
-            var pawn = allPawns[i];
-            if (pawn?.Faction == null)
-            {
-                continue;
-            }
-
-            if (raidFaction != null && pawn.Faction != raidFaction)
-            {
-                continue;
-            }
-
-            if (!isHostileToPlayerPredicate(pawn.Faction))
-            {
-                continue;
-            }
-
-            if (EligibilityService.CanDesignateThing(pawn, map).Accepted)
-            {
-                DesignationService.Designate(pawn, map);
-                designatedCount++;
-            }
-        }
-
-        if (designatedCount > 0)
-        {
-            try
-            {
-                Messages.Message(
-                    "CaptureThem_AutoCapturedEnemiesMessage".Translate(designatedCount),
-                    MessageTypeDefOf.NeutralEvent,
-                    historical: false);
-            }
-            catch
-            {
-                // Silently ignore if message queue or DefOf is uninitialized in isolated testing environments
-            }
-        }
-
-        return designatedCount;
+        return coordinator.AutoCaptureDownedEnemies(
+            hasMap: map != null,
+            spawnedPawns: map?.mapPawns?.AllPawnsSpawned,
+            raidFaction: raidFaction,
+            getFaction: static pawn => pawn.Faction,
+            isHostileToPlayer: faction => isHostileToPlayerPredicate(faction),
+            canDesignate: pawn => EligibilityService.CanDesignateThing(pawn, map!).Accepted,
+            designate: pawn => DesignationService.Designate(pawn, map!),
+            notifyDesignated: NotifyAutoCapturedEnemies);
     }
 
     /// <inheritdoc />
     public void NotifyRaidFleeing(Lord? lord)
     {
         var map = SafeGetMap(lord);
-        if (!IsHostileColonyRaid(lord) || map == null)
-        {
-            return;
-        }
-
-        AutoCaptureDownedEnemiesAfterRaid(map, lord?.faction);
+        var snapshot = CreateLordSnapshot(lord, map, includeOwnedPawns: false);
+        coordinator.HandleRaidFleeing(snapshot, () => AutoCaptureDownedEnemiesAfterRaid(map, lord?.faction));
     }
 
     /// <inheritdoc />
     public void NotifyRaidPawnDowned(Lord? lord, Pawn? downedPawn)
     {
         var map = SafeGetMap(lord);
-        if (!IsHostileColonyRaid(lord) || map == null)
-        {
-            return;
-        }
-
-        var ownedPawns = lord?.ownedPawns;
-        if (ownedPawns != null)
-        {
-            bool anyMobile = false;
-            for (int i = 0; i < ownedPawns.Count; i++)
-            {
-                var p = ownedPawns[i];
-                if (p != null && p.Spawned && !p.Downed && !p.Dead)
-                {
-                    anyMobile = true;
-                    break;
-                }
-            }
-
-            if (!anyMobile)
-            {
-                AutoCaptureDownedEnemiesAfterRaid(map, lord?.faction);
-            }
-        }
+        var snapshot = CreateLordSnapshot(lord, map, includeOwnedPawns: true);
+        coordinator.HandleRaidPawnDowned(snapshot, () => AutoCaptureDownedEnemiesAfterRaid(map, lord?.faction));
     }
 
     /// <inheritdoc />
     public void NotifyRaidLordDestroyed(Lord? lord)
     {
         var map = SafeGetMap(lord);
-        if (!IsHostileColonyRaid(lord) || map == null)
+        var snapshot = CreateLordSnapshot(lord, map, includeOwnedPawns: false);
+        coordinator.HandleRaidLordDestroyed(snapshot, () => AutoCaptureDownedEnemiesAfterRaid(map, lord?.faction));
+    }
+
+    private RaidLordSnapshot? CreateLordSnapshot(Lord? lord, bool includeOwnedPawns)
+    {
+        return CreateLordSnapshot(lord, SafeGetMap(lord), includeOwnedPawns);
+    }
+
+    private RaidLordSnapshot? CreateLordSnapshot(Lord? lord, Map? map, bool includeOwnedPawns)
+    {
+        if (lord == null)
         {
-            return;
+            return null;
         }
 
-        AutoCaptureDownedEnemiesAfterRaid(map, lord?.faction);
+        var job = lord.LordJob;
+        var isKnownRaidJob = job is LordJob_AssaultColony ||
+                             job is LordJob_Siege ||
+                             job is LordJob_StageThenAttack ||
+                             job is LordJob_SleepThenAssaultColony ||
+                             job is LordJob_BossgroupAssaultColony;
+
+        IReadOnlyList<RaidPawnSnapshot>? ownedPawns = null;
+        if (includeOwnedPawns && lord.ownedPawns != null)
+        {
+            var rawPawns = lord.ownedPawns;
+            var snapshots = new List<RaidPawnSnapshot>(rawPawns.Count);
+            for (var i = 0; i < rawPawns.Count; i++)
+            {
+                var pawn = rawPawns[i];
+                if (pawn != null)
+                {
+                    snapshots.Add(new RaidPawnSnapshot(pawn.Spawned, pawn.Downed, pawn.Dead));
+                }
+            }
+
+            ownedPawns = snapshots;
+        }
+
+        return new RaidLordSnapshot(
+            HasMap: map != null,
+            HasFaction: lord.faction != null,
+            IsHostileToPlayer: lord.faction != null && isHostileToPlayerPredicate(lord.faction),
+            LordJobTypeName: job?.GetType().Name,
+            OwnedPawns: ownedPawns,
+            IsKnownRaidJobType: isKnownRaidJob);
+    }
+
+    private static void NotifyAutoCapturedEnemies(int designatedCount)
+    {
+        try
+        {
+            Messages.Message(
+                "CaptureThem_AutoCapturedEnemiesMessage".Translate(designatedCount),
+                MessageTypeDefOf.NeutralEvent,
+                historical: false);
+        }
+        catch
+        {
+            // Silently ignore if message queue or DefOf is uninitialized in isolated environments
+        }
     }
 
     private static Map? SafeGetMap(Lord? lord)
@@ -220,7 +186,6 @@ public class AutoCaptureService : IAutoCaptureService
             var playerFaction = Find.FactionManager?.OfPlayer;
             if (playerFaction == null)
             {
-                // If FactionManager is not available in unit test environments, fallback to relationWithPlayer check if present
                 var relation = faction.RelationWith(Faction.OfPlayerSilentFail, false);
                 return relation?.kind == FactionRelationKind.Hostile;
             }
@@ -229,7 +194,6 @@ public class AutoCaptureService : IAutoCaptureService
         }
         catch
         {
-            // If RimWorld game world is not initialized (e.g. mock test), check direct hostile fields or relations if available
             try
             {
                 var rel = faction.RelationKindWith(Faction.OfPlayerSilentFail);

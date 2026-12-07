@@ -1,0 +1,29 @@
+name: Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: latest
+          dotnet-channel: LTS
+
+      - name: Restore dependencies
+        run: dotnet restore "Source/Capture Them.slnx"
+
+      - name: Build solution
+        run: dotnet build "Source/Capture Them.slnx" --no-restore -c Debug
+
+      - name: Run unit tests
+        run: dotnet test "Source/Capture Them.slnx" --no-build -c Debug --verbosity normal

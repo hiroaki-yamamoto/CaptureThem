@@ -3,6 +3,7 @@
     <BuildType Name="Debug" />
     <BuildType Name="Release" />
   </Configurations>
+  <Project Path="CaptureThem.Core/CaptureThem.Core.csproj" />
   <Project Path="Capture Them/CaptureThem.csproj" />
   <Project Path="CaptureThem.Tests/CaptureThem.Tests.csproj" />
   <Folder Name="/XML/Patches/">

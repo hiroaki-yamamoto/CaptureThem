@@ -1,59 +1,73 @@
-using CaptureThem.Interfaces;
+using CaptureThem.Core.Interfaces;
+using CaptureThem.Core.Logic;
+using ICaptureSettingsService = CaptureThem.Interfaces.ICaptureSettingsService;
 
 namespace CaptureThem.Services;
 
 /// <summary>
-/// Provides default implementation for querying and updating Capture Them settings.
-/// Bridges the domain services to <see cref="CaptureThemMod.Settings"/> with support for runtime testing overrides.
+/// RimWorld adapter implementing <see cref="ICaptureSettingsService"/>.
+/// Delegates settings state and fallback rules to <see cref="CaptureSettingsManager"/>
+/// while synchronizing writes with <see cref="CaptureThemMod.Settings"/>.
 /// </summary>
 public class CaptureSettingsService : ICaptureSettingsService
 {
-    private bool? overrideAutoCapture;
-    private bool? overrideAllowHaulingMechanoids;
-    private bool? overrideAllowMedicalMechanoids;
+    private readonly CaptureSettingsManager manager;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CaptureSettingsService"/> class.
+    /// </summary>
+    public CaptureSettingsService()
+    {
+        manager = new CaptureSettingsManager(static () =>
+            CaptureThemMod.Settings != null ? new RimWorldCaptureSettingsStore(CaptureThemMod.Settings) : null);
+    }
 
     /// <inheritdoc />
     public bool AutoCaptureDownedEnemiesAfterRaid
     {
-        get => overrideAutoCapture ?? CaptureThemMod.Settings?.autoCaptureDownedEnemiesAfterRaid ?? true;
-        set
-        {
-            if (CaptureThemMod.Settings != null)
-            {
-                CaptureThemMod.Settings.autoCaptureDownedEnemiesAfterRaid = value;
-            }
-
-            overrideAutoCapture = value;
-        }
+        get => manager.AutoCaptureDownedEnemiesAfterRaid;
+        set => manager.AutoCaptureDownedEnemiesAfterRaid = value;
     }
 
     /// <inheritdoc />
     public bool AllowHaulingMechanoids
     {
-        get => overrideAllowHaulingMechanoids ?? CaptureThemMod.Settings?.allowHaulingMechanoids ?? false;
-        set
-        {
-            if (CaptureThemMod.Settings != null)
-            {
-                CaptureThemMod.Settings.allowHaulingMechanoids = value;
-            }
-
-            overrideAllowHaulingMechanoids = value;
-        }
+        get => manager.AllowHaulingMechanoids;
+        set => manager.AllowHaulingMechanoids = value;
     }
 
     /// <inheritdoc />
     public bool AllowMedicalMechanoids
     {
-        get => overrideAllowMedicalMechanoids ?? CaptureThemMod.Settings?.allowMedicalMechanoids ?? false;
-        set
-        {
-            if (CaptureThemMod.Settings != null)
-            {
-                CaptureThemMod.Settings.allowMedicalMechanoids = value;
-            }
+        get => manager.AllowMedicalMechanoids;
+        set => manager.AllowMedicalMechanoids = value;
+    }
 
-            overrideAllowMedicalMechanoids = value;
+    private sealed class RimWorldCaptureSettingsStore : ICaptureSettingsStore
+    {
+        private readonly CaptureThemSettings settings;
+
+        public RimWorldCaptureSettingsStore(CaptureThemSettings settings)
+        {
+            this.settings = settings;
+        }
+
+        public bool AutoCaptureDownedEnemiesAfterRaid
+        {
+            get => settings.autoCaptureDownedEnemiesAfterRaid;
+            set => settings.autoCaptureDownedEnemiesAfterRaid = value;
+        }
+
+        public bool AllowHaulingMechanoids
+        {
+            get => settings.allowHaulingMechanoids;
+            set => settings.allowHaulingMechanoids = value;
+        }
+
+        public bool AllowMedicalMechanoids
+        {
+            get => settings.allowMedicalMechanoids;
+            set => settings.allowMedicalMechanoids = value;
         }
     }
 }

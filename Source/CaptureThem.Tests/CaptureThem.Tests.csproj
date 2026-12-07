@@ -19,24 +19,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Capture Them\CaptureThem.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="0Harmony">
-      <HintPath>..\..\..\..\..\..\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
-    <Reference Include="Assembly-CSharp">
-      <HintPath>..\..\..\..\Assembly-CSharp.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
-    <Reference Include="UnityStubs">
-      <HintPath>..\..\..\..\UnityStubs.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
-    <None Include="..\..\..\..\Assembly-CSharp.dll" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\..\..\UnityStubs.dll" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\..\..\..\..\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="..\CaptureThem.Core\CaptureThem.Core.csproj" />
   </ItemGroup>
 </Project>

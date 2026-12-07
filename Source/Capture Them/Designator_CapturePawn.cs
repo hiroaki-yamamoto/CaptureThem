@@ -1,4 +1,5 @@
 using System;
+using CaptureThem.Core.Logic;
 using CaptureThem.Interfaces;
 using CaptureThem.Services;
 using RimWorld;
@@ -9,13 +10,14 @@ namespace CaptureThem;
 
 /// <summary>
 /// Designator tool that allows players to mark downed foreign pawns for capture.
-/// Adheres to SOLID principles by delegating validation, notifications, and designation operations to dedicated services.
+/// Delegates validation, notifications, designation operations, and cell iteration flow to dedicated services and coordinators.
 /// </summary>
 public class Designator_CapturePawn : Designator
 {
     private readonly ICaptureDesignationService designationService;
     private readonly ICaptureEligibilityService eligibilityService;
     private readonly ICaptureNotificationService notificationService;
+    private readonly CaptureDesignatorCoordinator coordinator;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Designator_CapturePawn"/> class using global default services.
@@ -29,19 +31,22 @@ public class Designator_CapturePawn : Designator
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="Designator_CapturePawn"/> class with custom services (useful for dependency injection and testing).
+    /// Initializes a new instance of the <see cref="Designator_CapturePawn"/> class with custom services.
     /// </summary>
     /// <param name="designationService">The designation management service.</param>
     /// <param name="eligibilityService">The eligibility evaluation service.</param>
     /// <param name="notificationService">The notification and messaging service.</param>
+    /// <param name="coordinator">Optional pure designator workflow coordinator override.</param>
     public Designator_CapturePawn(
         ICaptureDesignationService designationService,
         ICaptureEligibilityService eligibilityService,
-        ICaptureNotificationService notificationService)
+        ICaptureNotificationService notificationService,
+        CaptureDesignatorCoordinator? coordinator = null)
     {
         this.designationService = designationService ?? throw new ArgumentNullException(nameof(designationService));
         this.eligibilityService = eligibilityService ?? throw new ArgumentNullException(nameof(eligibilityService));
         this.notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
+        this.coordinator = coordinator ?? new CaptureDesignatorCoordinator();
 
         defaultLabel = "DesignatorCapturePawn".Translate();
         defaultDesc = "DesignatorCapturePawnDesc".Translate();
@@ -72,24 +77,20 @@ public class Designator_CapturePawn : Designator
     /// <inheritdoc />
     public override void DesignateSingleCell(IntVec3 c)
     {
-        var thingList = c.GetThingList(Map);
-        for (var i = 0; i < thingList.Count; i++)
-        {
-            if (thingList[i] is Pawn pawn && CanDesignateThing(pawn).Accepted)
-            {
-                DesignateThing(pawn);
-            }
-        }
+        coordinator.DesignateCell(
+            thingsInCell: c.GetThingList(Map),
+            isPawn: static thing => thing is Pawn,
+            canDesignate: thing => CanDesignateThing(thing).Accepted,
+            designateThing: DesignateThing);
     }
 
     /// <inheritdoc />
     public override void DesignateThing(Thing t)
     {
-        if (t is Pawn pawn)
-        {
-            notificationService.WarnIfCapturingWillAngerFaction(pawn);
-        }
-
-        designationService.Designate(t, Map);
+        coordinator.DesignateThing(
+            thing: t,
+            isPawn: t is Pawn,
+            warnIfAngerFaction: thing => notificationService.WarnIfCapturingWillAngerFaction((Pawn)thing),
+            designate: thing => designationService.Designate(thing, Map));
     }
 }

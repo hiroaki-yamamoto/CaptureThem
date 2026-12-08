@@ -140,8 +140,63 @@ public class CaptureWorkGiverCoordinatorTests
             notifyNoBedAvailable: () => notified = true);
 
         Assert.IsFalse(result);
-        Assert.IsTrue(requestedFallback);
+        Assert.IsFalse(requestedFallback);
         Assert.IsTrue(notified);
+    }
+
+    [TestMethod]
+    public void HasJobOnThing_ForwardsAllowFallbackFlag_WhenSpecified()
+    {
+        var bed = new object();
+        bool? requestedFallback = null;
+
+        var result = coordinator.HasJobOnThing(
+            isEligible: true,
+            isDangerNear: _ => false,
+            findBed: allowFallback =>
+            {
+                requestedFallback = allowFallback;
+                return bed;
+            },
+            canReserveBed: b => ReferenceEquals(b, bed),
+            notifyNoBedAvailable: () => Assert.Fail("Should not notify when bed is found."),
+            allowFallback: true);
+
+        Assert.IsTrue(result);
+        Assert.IsTrue(requestedFallback);
+    }
+
+    [TestMethod]
+    public void HasJobOnThing_AndCreateJobOnThing_BothRejectFallbackOnlyBeds_WhenAutoScheduled()
+    {
+        var fallbackOnlyBed = new object();
+        var cache = new PrisonerBedCache(() => 1000, throttleTicks: 250);
+        var notified = false;
+
+        object? FindBed(bool allowFallback) =>
+            cache.FindBedWithFallback<object>(
+                mapId: 1,
+                allowFallback: allowFallback,
+                searchBed: useFallback => useFallback ? fallbackOnlyBed : null);
+
+        var hasJob = coordinator.HasJobOnThing<object>(
+            isEligible: true,
+            isDangerNear: _ => false,
+            findBed: FindBed,
+            canReserveBed: _ => true,
+            notifyNoBedAvailable: () => notified = true,
+            allowFallback: false);
+
+        var createdJob = coordinator.CreateJobOnThing<object, object>(
+            isPawn: true,
+            findBed: FindBed,
+            createJob: _ => new object(),
+            allowFallback: false);
+
+        Assert.IsFalse(hasJob);
+        Assert.IsNull(createdJob);
+        Assert.IsTrue(notified);
+        Assert.IsFalse(cache.HasKnownAvailableBed(1));
     }
 
     [TestMethod]

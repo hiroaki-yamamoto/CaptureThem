@@ -68,13 +68,15 @@ public sealed class CaptureWorkGiverCoordinator
     /// <param name="findBed">Delegate searching for a prisoner bed (parameter indicates whether fallback beds are allowed).</param>
     /// <param name="canReserveBed">Predicate verifying whether the capturer can reserve the found bed.</param>
     /// <param name="notifyNoBedAvailable">Callback invoked when no prisoner bed is found.</param>
+    /// <param name="allowFallback">Whether fallback bed search is permitted (e.g., for player-forced jobs).</param>
     /// <returns><c>true</c> if a valid capture job can be assigned; otherwise, <c>false</c>.</returns>
     public bool HasJobOnThing<TBed>(
         bool isEligible,
         Func<float, bool> isDangerNear,
         Func<bool, TBed?> findBed,
         Func<TBed, bool> canReserveBed,
-        Action notifyNoBedAvailable)
+        Action notifyNoBedAvailable,
+        bool allowFallback = false)
         where TBed : class
     {
         ArgumentNullException.ThrowIfNull(isDangerNear);
@@ -92,7 +94,7 @@ public sealed class CaptureWorkGiverCoordinator
             return false;
         }
 
-        var bed = findBed(true);
+        var bed = findBed(allowFallback);
         if (bed != null)
         {
             return canReserveBed(bed);

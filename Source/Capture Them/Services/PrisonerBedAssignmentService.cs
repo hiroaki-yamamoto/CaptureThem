@@ -64,7 +64,8 @@ public class PrisonerBedAssignmentService : IPrisonerBedAssignmentService
             return false;
         }
 
-        return capturer.CanReserve(bed, 1, -1, null, forced);
+        var maxPawns = Math.Max(1, bed.SleepingSlotsCount);
+        return capturer.CanReserve(bed, maxPawns, 0, null, forced);
     }
 
     /// <inheritdoc />

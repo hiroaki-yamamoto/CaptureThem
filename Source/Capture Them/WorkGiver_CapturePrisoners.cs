@@ -96,7 +96,8 @@ public class WorkGiver_CapturePrisoners : WorkGiver_RescueDowned
             isDangerNear: radius => threatAssessmentService.IsDangerNear(pawn, victim, radius),
             findBed: allowFallback => bedAssignmentService.FindBedFor(victim, pawn, allowFallback),
             canReserveBed: bed => bedAssignmentService.CanReserveBed(pawn, bed, forced),
-            notifyNoBedAvailable: () => notificationService.NotifyNoPrisonerBedAvailable(victim));
+            notifyNoBedAvailable: () => notificationService.NotifyNoPrisonerBedAvailable(victim),
+            allowFallback: forced);
     }
 
     /// <inheritdoc />

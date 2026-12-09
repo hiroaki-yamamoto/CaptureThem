@@ -32,12 +32,15 @@ public class AutoCaptureCoordinatorTests
         Assert.IsTrue(coordinator.IsRaidJobTypeName("LordJob_StageThenAttack"));
         Assert.IsTrue(coordinator.IsRaidJobTypeName("LordJob_SleepThenAssaultColony"));
         Assert.IsTrue(coordinator.IsRaidJobTypeName("LordJob_BossgroupAssaultColony"));
+        Assert.IsTrue(coordinator.IsRaidJobTypeName("LordJob_HateChant"));
+        Assert.IsTrue(coordinator.IsRaidJobTypeName("LordJob_PsychicRitualRepeating"));
         Assert.IsTrue(coordinator.IsRaidJobTypeName("Modded_CustomAssaultColonyJob"));
 
         Assert.IsFalse(coordinator.IsRaidJobTypeName(null));
         Assert.IsFalse(coordinator.IsRaidJobTypeName(string.Empty));
         Assert.IsFalse(coordinator.IsRaidJobTypeName("LordJob_TradeWithColony"));
         Assert.IsFalse(coordinator.IsRaidJobTypeName("LordJob_VisitColony"));
+        Assert.IsFalse(coordinator.IsRaidJobTypeName("LordJob_PsychicRitual"));
     }
 
     [TestMethod]
@@ -190,6 +193,20 @@ public class AutoCaptureCoordinatorTests
 
         Assert.AreEqual(1, coordinator.HandleRaidFleeing(hostileRaid, () => ++calls));
         Assert.AreEqual(2, coordinator.HandleRaidLordDestroyed(hostileRaid, () => ++calls));
+        Assert.AreEqual(2, calls);
+    }
+
+    [TestMethod]
+    public void HandleRaidLordDestroyed_TriggersAutoCapture_ForHostileAnomalyCultistRaids()
+    {
+        var hateChantRaid = new RaidLordSnapshot(true, true, true, "LordJob_HateChant");
+        var psychicRitualSiegeRaid = new RaidLordSnapshot(true, true, true, "LordJob_PsychicRitualRepeating");
+        var nonHostileHateChant = new RaidLordSnapshot(true, true, false, "LordJob_HateChant");
+
+        var calls = 0;
+        Assert.AreEqual(0, coordinator.HandleRaidLordDestroyed(nonHostileHateChant, () => ++calls));
+        Assert.AreEqual(1, coordinator.HandleRaidLordDestroyed(hateChantRaid, () => ++calls));
+        Assert.AreEqual(2, coordinator.HandleRaidLordDestroyed(psychicRitualSiegeRaid, () => ++calls));
         Assert.AreEqual(2, calls);
     }
 

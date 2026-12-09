@@ -42,7 +42,9 @@ public sealed class AutoCaptureCoordinator : IRaidDetectionPolicy
 
         return lordJobTypeName.Contains("AssaultColony", StringComparison.Ordinal) ||
                lordJobTypeName.Contains("Siege", StringComparison.Ordinal) ||
-               lordJobTypeName.Contains("StageThenAttack", StringComparison.Ordinal);
+               lordJobTypeName.Contains("StageThenAttack", StringComparison.Ordinal) ||
+               lordJobTypeName.Contains("HateChant", StringComparison.Ordinal) ||
+               lordJobTypeName.Contains("PsychicRitualRepeating", StringComparison.Ordinal);
     }
 
     /// <inheritdoc />

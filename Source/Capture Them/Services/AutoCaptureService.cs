@@ -132,7 +132,9 @@ public class AutoCaptureService : IAutoCaptureService
             or LordJob_Siege
             or LordJob_StageThenAttack
             or LordJob_SleepThenAssaultColony
-            or LordJob_BossgroupAssaultColony;
+            or LordJob_BossgroupAssaultColony
+            or LordJob_HateChant
+            or LordJob_PsychicRitualRepeating;
 
         var ownedPawns = includeOwnedPawns ? CreateOwnedPawnSnapshots(lord.ownedPawns) : null;
 

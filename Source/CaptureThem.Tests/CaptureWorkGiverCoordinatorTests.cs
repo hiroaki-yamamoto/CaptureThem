@@ -15,7 +15,7 @@ public class CaptureWorkGiverCoordinatorTests
     [TestMethod]
     public void Constructor_ThrowsArgumentOutOfRangeException_WhenRadiusIsNegative()
     {
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => new CaptureWorkGiverCoordinator(-0.1f));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new CaptureWorkGiverCoordinator(-0.1f));
     }
 
     [TestMethod]

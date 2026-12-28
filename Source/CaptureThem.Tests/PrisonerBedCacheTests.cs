@@ -13,8 +13,8 @@ public class PrisonerBedCacheTests
     [TestMethod]
     public void Constructor_ValidatesArguments()
     {
-        Assert.ThrowsException<ArgumentNullException>(() => new PrisonerBedCache(null!));
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => new PrisonerBedCache(() => 0, throttleTicks: -1));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new PrisonerBedCache(null!));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new PrisonerBedCache(() => 0, throttleTicks: -1));
     }
 
     [TestMethod]
